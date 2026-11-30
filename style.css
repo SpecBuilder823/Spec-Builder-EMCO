@@ -209,11 +209,13 @@ gap:15px;
 }
 
 /* LABELS */
+label {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 8px;
+}
 
-label{
-
-display:block;
-
+/* SECTION LIST */
 .section-item {
     display: flex;
     align-items: center;
@@ -237,7 +239,5 @@ display:block;
 .section-item > button:last-of-type {
     color: #b42318;
 }
-
-font-weight:600;
 
 margin-
