@@ -261,8 +261,6 @@ function isSectionRow(text) {
     words.length === 1
 ) {
 
-}
-
     const uppercaseWords =
         words.filter(
             word =>
