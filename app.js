@@ -247,18 +247,32 @@ function isSectionRow(text) {
         "KITCHEN",
         "PANTRY",
         "BAR",
-        "LAUNDRY"
+        "LAUNDRY",
+       "BATHROOM",
+   "ENSUITE",
+       "POWDER",
+       "SHOWER",
+       "TOILET",
+       "BATH",
 
     ];
 
-    if (
-        words.length === 1 &&
-        !validSingleWordSections.includes(
-            upper
-        )
-    ) {
+   if (
+    words.length === 1
+) {
+
+    const containsKeyword =
+        sectionKeywords.some(
+            keyword =>
+                upper.includes(
+                    keyword
+                )
+        );
+
+    if (!containsKeyword)
         return false;
-    }
+
+}
 
     const uppercaseWords =
         words.filter(
