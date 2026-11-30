@@ -261,14 +261,6 @@ function isSectionRow(text) {
     words.length === 1
 ) {
 
-    const containsKeyword =
-        sectionKeywords.some(
-            keyword =>
-                upper.includes(
-                    keyword
-                )
-        );
-
     if (!containsKeyword)
         return false;
 
