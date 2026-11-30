@@ -76,6 +76,9 @@ groupedRows.forEach(row => {
 
         renderSections();
 
+       products = extractProductsFromQuote(groupedRows);
+renderProducts();
+
         console.clear();
 
         console.log(
@@ -603,6 +606,271 @@ function renderProducts() {
         }
     );
 
+}
+
+/* =====================================================
+   PRODUCT EXTRACTION
+===================================================== */
+
+const QUOTE_PRODUCT_BRANDS = [
+    { name: "Perrin & Rowe", aliases: ["Perrin & Rowe", "Perrin and Rowe"] },
+    { name: "Native Trails", aliases: ["Native Trails"] },
+    { name: "House of Rohl", aliases: ["House of Rohl"] },
+    { name: "Insinkerator", aliases: ["Insinkerator", "InSinkErator"] },
+    { name: "American Standard", aliases: ["American Standard"] },
+    { name: "Hansgrohe", aliases: ["Hansgrohe"] },
+    { name: "Thermasol", aliases: ["Thermasol", "ThermaSol"] },
+    { name: "Valley Acrylic", aliases: ["Valley Acrylic"] },
+    { name: "Brizo", aliases: ["Brizo"] },
+    { name: "Kohler", aliases: ["Kohler"] },
+    { name: "Riobel", aliases: ["Riobel"] },
+    { name: "Moen", aliases: ["Moen"] },
+    { name: "Delta", aliases: ["Delta"] },
+    { name: "TOTO", aliases: ["Toto"] },
+    { name: "Gerber", aliases: ["Gerber"] },
+    { name: "Blanco", aliases: ["Blanco"] },
+    { name: "Franke", aliases: ["Franke"] },
+    { name: "Kallista", aliases: ["Kallista"] },
+    { name: "MAAX", aliases: ["Maax"] },
+    { name: "Hytec", aliases: ["Hytec"] },
+    { name: "Fiora", aliases: ["Fiora"] },
+    { name: "Aquabrass", aliases: ["Aquabrass"] },
+    { name: "Kindred", aliases: ["Kindred"] },
+    { name: "Mainline", aliases: ["Mainline"] },
+    { name: "Waltec", aliases: ["Waltec"] },
+    { name: "Acritec", aliases: ["Acritec"] },
+    { name: "Canplas", aliases: ["Canplas"] },
+    { name: "Kartners", aliases: ["Kartners"] },
+    { name: "Mr. Steam", aliases: ["Mr. Steam", "Mr Steam"] },
+    { name: "Rohl", aliases: ["Rohl"] },
+    { name: "Shaws", aliases: ["Shaws"] },
+    { name: "Relax-a-Mist", aliases: ["Relax-a-Mist"] }
+];
+
+function normalizeQuoteText(value) {
+    return (value || "")
+        .replace(/\s+/g, " ")
+        .trim();
+}
+
+function findQuoteBrand(description) {
+    const text = normalizeQuoteText(description).toUpperCase();
+
+    for (const brand of QUOTE_PRODUCT_BRANDS) {
+        for (const alias of brand.aliases) {
+            if (text.includes(alias.toUpperCase())) {
+                return {
+                    name: brand.name,
+                    alias
+                };
+            }
+        }
+    }
+
+    return null;
+}
+
+function findQuoteModel(value) {
+    const text = normalizeQuoteText(value).toUpperCase();
+
+    const tokens =
+        text.match(/\b[A-Z0-9]+(?:[-/][A-Z0-9]+)*\b/g) || [];
+
+    return tokens.find(token => {
+        const hasLetters = /[A-Z]/.test(token);
+        const hasDigits = /\d/.test(token);
+
+        return (
+            token.length >= 4 &&
+            hasDigits &&
+            (hasLetters || /^\d{4,}$/.test(token))
+        );
+    }) || "";
+}
+
+function findQuoteColumnLayout(pageRows) {
+    for (const row of pageRows) {
+        const parts = row.parts || [];
+
+        const modelHeader = parts.find(part =>
+            /MODEL\s*NUMBER/i.test(part.text)
+        );
+
+        const descriptionHeader = parts.find(part =>
+            /PRODUCT\s*DESCRIPTION/i.test(part.text)
+        );
+
+        const quantityHeader = parts.find(part =>
+            /\bQTY\b/i.test(part.text)
+        );
+
+        if (
+            modelHeader &&
+            descriptionHeader &&
+            quantityHeader
+        ) {
+            return {
+                modelX: modelHeader.x,
+                descriptionX: descriptionHeader.x,
+                quantityX: quantityHeader.x
+            };
+        }
+    }
+
+    return null;
+}
+
+function getQuoteProductCells(row, layout) {
+    const parts = (row.parts || []).slice().sort((a, b) => a.x - b.x);
+
+    if (!layout) {
+        return {
+            model: "",
+            description: row.text || ""
+        };
+    }
+
+    const modelParts = [];
+    const descriptionParts = [];
+
+    parts.forEach(part => {
+        if (
+            part.x >= layout.modelX - 2 &&
+            part.x < layout.descriptionX - 2
+        ) {
+            modelParts.push(part.text);
+        } else if (
+            part.x >= layout.descriptionX - 2 &&
+            part.x < layout.quantityX - 2
+        ) {
+            descriptionParts.push(part.text);
+        }
+    });
+
+    return {
+        model: normalizeQuoteText(modelParts.join(" ")),
+        description: normalizeQuoteText(descriptionParts.join(" "))
+    };
+}
+
+function extractProductsFromQuote(rows) {
+    const extractedProducts = [];
+    const sectionTitles = (detectedSections || []).map(section =>
+        normalizeQuoteText(section.title).toUpperCase()
+    );
+
+    let activeSection = "";
+    let activeProduct = null;
+    let currentLayout = null;
+
+    rows.forEach(row => {
+        const text = normalizeQuoteText(row.text);
+
+        if (!text) return;
+
+        const upperText = text.toUpperCase();
+
+        const matchingSection = (detectedSections || []).find(section =>
+            normalizeQuoteText(section.title).toUpperCase() === upperText
+        );
+
+        if (matchingSection) {
+            activeSection = matchingSection.title;
+            activeProduct = null;
+            return;
+        }
+
+        const pageRows = rows.filter(item => item.page === row.page);
+        const pageLayout = findQuoteColumnLayout(pageRows);
+
+        if (pageLayout) {
+            currentLayout = pageLayout;
+        }
+
+        if (
+            /MODEL\s*NUMBER/i.test(text) &&
+            /PRODUCT\s*DESCRIPTION/i.test(text)
+        ) {
+            return;
+        }
+
+        if (typeof isProductRow !== "function" || !isProductRow(row)) {
+            if (
+                activeProduct &&
+                activeProduct.page === row.page &&
+                !sectionTitles.includes(upperText)
+            ) {
+                const cells = getQuoteProductCells(row, currentLayout);
+
+                if (cells.description) {
+                    activeProduct.description = normalizeQuoteText(
+                        `${activeProduct.description} ${cells.description}`
+                    );
+                }
+
+                if (cells.model) {
+                    activeProduct.modelCell = normalizeQuoteText(
+                        `${activeProduct.modelCell} ${cells.model}`
+                    );
+                }
+            }
+
+            return;
+        }
+
+        const cells = getQuoteProductCells(row, currentLayout);
+
+        const description =
+            cells.description || text;
+
+        const brandMatch = findQuoteBrand(description);
+
+        let model = findQuoteModel(cells.model);
+
+        if (!model && brandMatch) {
+            const brandPosition = description
+                .toUpperCase()
+                .indexOf(brandMatch.alias.toUpperCase());
+
+            const textAfterBrand = description.slice(
+                brandPosition + brandMatch.alias.length
+            );
+
+            model = findQuoteModel(textAfterBrand);
+        }
+
+        const brand = brandMatch
+            ? brandMatch.name
+            : "Brand not identified";
+
+        const displayModel = model || "Model not identified";
+
+        const duplicate = extractedProducts.some(product =>
+            product.section === activeSection &&
+            product.brand === brand &&
+            product.model === displayModel
+        );
+
+        if (duplicate) {
+            activeProduct = null;
+            return;
+        }
+
+        const product = {
+            section: activeSection || "Section not identified",
+            brand,
+            model: displayModel,
+            modelNumber: model,
+            description,
+            page: row.page,
+            reviewRequired: !brandMatch || !model
+        };
+
+        extractedProducts.push(product);
+        activeProduct = product;
+    });
+
+    return extractedProducts;
 }
 
 /* =====================================================
