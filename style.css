@@ -214,6 +214,30 @@ label{
 
 display:block;
 
+.section-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+}
+
+.section-item > span {
+    flex: 1;
+}
+
+.section-item > button {
+    padding: 6px 12px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: white;
+    cursor: pointer;
+}
+
+.section-item > button:last-of-type {
+    color: #b42318;
+}
+
 font-weight:600;
 
 margin-
