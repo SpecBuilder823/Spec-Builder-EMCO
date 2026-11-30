@@ -241,3 +241,38 @@ label {
 }
 
 margin-
+
+.product-section {
+    margin-top: 24px;
+    padding: 20px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: white;
+}
+
+.product-section h4 {
+    margin-bottom: 14px;
+    color: var(--navy);
+    font-size: 20px;
+}
+
+.product-table-wrapper {
+    overflow-x: auto;
+}
+
+.product-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.product-table th,
+.product-table td {
+    padding: 12px;
+    border: 1px solid var(--border);
+    text-align: left;
+    vertical-align: top;
+}
+
+.product-table th {
+    background: var(--light);
+}
