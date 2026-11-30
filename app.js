@@ -372,29 +372,6 @@ function isGenericSectionCandidate(text) {
         /^[A-Z0-9&+()'., \/-]+$/.test(text);
    }
 
-function isProductContinuation(row, previousRow) {
-    if (
-        !previousRow ||
-        row.page !== previousRow.page ||
-        !isProductRow(previousRow)
-    ) {
-        return false;
-    }
-
-    const currentStartX = row.parts?.[0]?.x;
-
-    const previousDescriptionPart = previousRow.parts?.find(part =>
-        /[A-Za-z]/.test(part.text) &&
-        !/^\d{4,}$/.test(part.text.trim())
-    );
-
-    if (currentStartX === undefined || !previousDescriptionPart) {
-        return false;
-    }
-
-    return Math.abs(currentStartX - previousDescriptionPart.x) <= 10;
-}
-
 function isProductRow(row) {
     const parts = row.text.trim().split(/\s+/);
     const itemCode = parts[0] || "";
@@ -448,6 +425,29 @@ function isGenericSectionCandidate(text) {
     return value === upper &&
         /[A-Z]/.test(value) &&
         /^[A-Z0-9&+()'., \/-]+$/.test(value);
+}
+
+function isProductContinuation(row, previousRow) {
+    if (
+        !previousRow ||
+        row.page !== previousRow.page ||
+        !isProductRow(previousRow)
+    ) {
+        return false;
+    }
+
+    const currentStartX = row.parts?.[0]?.x;
+
+    const previousDescriptionPart = previousRow.parts?.find(part =>
+        /[A-Za-z]/.test(part.text) &&
+        !/^\d{4,}$/.test(part.text.trim())
+    );
+
+    if (currentStartX === undefined || !previousDescriptionPart) {
+        return false;
+    }
+
+    return Math.abs(currentStartX - previousDescriptionPart.x) <= 10;
 }
 
 function extractSections(rows) {
