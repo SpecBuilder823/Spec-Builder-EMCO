@@ -245,16 +245,36 @@ if (
     ) {
         return false;
     }
+const words =
+    text.split(" ");
 
-    const words =
-        text.split(" ");
+const upper =
+    text.toUpperCase();
 
-    const uppercaseWords =
-        words.filter(
-            word =>
-                /^[A-Z0-9&/()-]+$/
-                .test(word)
-        );
+const validSingleWordSections = [
+
+    "KITCHEN",
+    "PANTRY",
+    "BAR",
+    "LAUNDRY"
+
+];
+
+if (
+    words.length === 1 &&
+    !validSingleWordSections.includes(
+        upper
+    )
+) {
+    return false;
+}
+
+const uppercaseWords =
+    words.filter(
+        word =>
+            /^[A-Z0-9&/()-]+$/
+            .test(word)
+    );
 
     return (
         words.length > 0 &&
