@@ -372,6 +372,61 @@ function isGenericSectionCandidate(text) {
         /^[A-Z0-9&+()'., \/-]+$/.test(text);
 }
 
+function isProductRow(row) {
+    const parts = row.text.trim().split(/\s+/);
+    const itemCode = parts[0] || "";
+    const description = parts.slice(1).join(" ");
+
+    const looksLikeItemCode =
+        itemCode.length >= 4 &&
+        /^(?=.*\d)[A-Z0-9]+(?:-[A-Z0-9]+)*$/i.test(itemCode);
+
+    return looksLikeItemCode &&
+        /[A-Za-z]{2,}/.test(description);
+}
+
+function isGenericSectionCandidate(text) {
+    const value = text.trim();
+
+    if (!value || value.includes("$")) {
+        return false;
+    }
+
+    const upper = value.toUpperCase();
+
+    const blocked = [
+        "MODEL NUMBER",
+        "PRODUCT DESCRIPTION",
+        "CUSTOMER",
+        "QUOTE",
+        "ADDRESS",
+        "DATE",
+        "PAGE ",
+        "SUB ",
+        "TOTAL",
+        "TAXES",
+        "GRAND"
+    ];
+
+    if (blocked.some(word => upper.includes(word))) {
+        return false;
+    }
+
+    const isDimensionHeader =
+        /^\d{1,3}\s*[xX×]\s*\d{1,3}$/.test(value);
+
+    const isShortNumericHeader =
+        /^\d{1,3}$/.test(value);
+
+    if (isDimensionHeader || isShortNumericHeader) {
+        return true;
+    }
+
+    return value === upper &&
+        /[A-Z]/.test(value) &&
+        /^[A-Z0-9&+()'., \/-]+$/.test(value);
+}
+
 function extractSections(rows) {
     detectedSections = [];
 
@@ -388,7 +443,11 @@ function extractSections(rows) {
             isProductRow(nextRow);
 
         if (alreadyDetected || detectedByLayout) {
-            if (!detectedSections.some(section => section.title === text)) {
+            const alreadyAdded = detectedSections.some(
+                section => section.title === text
+            );
+
+            if (!alreadyAdded) {
                 detectedSections.push({ title: text });
             }
         }
