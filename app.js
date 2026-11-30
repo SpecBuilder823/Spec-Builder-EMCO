@@ -252,7 +252,9 @@ function isSectionRow(text) {
         "BATH",
         "ENSUITE",
         "TOILETS",
-        "TOILET"
+        "TOILET",
+        "FAUCET",
+        "SINK"
 
     ];
 
