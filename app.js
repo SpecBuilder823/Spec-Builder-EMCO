@@ -194,6 +194,9 @@ function isSectionRow(text) {
 
     if (text.length < 4)
         return false;
+   
+   if (/^[A-Z]\d[A-Z]\d[A-Z]\d$/i.test(text))
+        return false;
 
     if (text.includes("$"))
         return false;
