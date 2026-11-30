@@ -3,8 +3,6 @@ let products = [];
 
 async function readQuote() {
 
-    alert("Starting PDF Reader");
-
     const file =
         document.getElementById("pdfFile").files[0];
 
@@ -12,8 +10,6 @@ async function readQuote() {
         alert("Select a PDF first");
         return;
     }
-
-    alert("File selected: " + file.name);
 
     try {
 
@@ -24,9 +20,30 @@ async function readQuote() {
                 })
                 .promise;
 
+        let totalItems = 0;
+
+        for (
+            let pageNumber = 1;
+            pageNumber <= pdf.numPages;
+            pageNumber++
+        ) {
+
+            const page =
+                await pdf.getPage(pageNumber);
+
+            const content =
+                await page.getTextContent();
+
+            totalItems +=
+                content.items.length;
+
+        }
+
         alert(
-            "PDF Loaded. Pages: " +
-            pdf.numPages
+            "PDF Loaded\n\nPages: " +
+            pdf.numPages +
+            "\nText Items: " +
+            totalItems
         );
 
     }
@@ -35,8 +52,13 @@ async function readQuote() {
         console.error(error);
 
         alert(
-            "PDF Error"
+            "PDF Error: " +
+            error.message
         );
+
+    }
+
+}
 
     }
 
