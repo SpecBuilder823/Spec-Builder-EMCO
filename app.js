@@ -199,9 +199,7 @@ function isSectionRow(text) {
         text.replace(/\s+/g, "");
 
     if (
-        /^[A-Z]\d[A-Z]\d[A-Z]\d$/i.test(
-            cleaned
-        )
+        /^[A-Z]\d[A-Z]\d[A-Z]\d$/i.test(cleaned)
     ) {
         return false;
     }
@@ -211,6 +209,9 @@ function isSectionRow(text) {
 
     if (/^\d/.test(text))
         return false;
+
+    const upper =
+        text.toUpperCase();
 
     const blocked = [
 
@@ -229,15 +230,10 @@ function isSectionRow(text) {
 
     ];
 
-    const upper =
-        text.toUpperCase();
-
     if (
         blocked.some(
             word =>
-                upper.includes(
-                    word
-                )
+                upper.includes(word)
         )
     ) {
         return false;
@@ -267,8 +263,7 @@ function isSectionRow(text) {
     const uppercaseWords =
         words.filter(
             word =>
-                /^[A-Z0-9&/()-]+$/
-                .test(word)
+                /^[A-Z0-9&/()-]+$/.test(word)
         );
 
     return (
@@ -278,7 +273,6 @@ function isSectionRow(text) {
     );
 
 }
-
 /* =====================================================
    EXTRACT SECTIONS
 ===================================================== */
