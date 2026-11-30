@@ -244,72 +244,70 @@ function isSectionRow(text) {
 
     const validSingleWordSections = [
 
-    "KITCHEN",
-    "PANTRY",
-    "BAR",
-    "LAUNDRY",
-    "BATHROOM",
-    "BATH",
-    "ENSUITE",
-    "TOILETS",
-    "TOILET"
+        "KITCHEN",
+        "PANTRY",
+        "BAR",
+        "LAUNDRY",
+        "BATHROOM",
+        "BATH",
+        "ENSUITE",
+        "TOILETS",
+        "TOILET"
 
-];
-
-const sectionKeywords = [
-
-    "ROOM",
-    "BATH",
-    "BATHROOM",
-    "ENSUITE",
-    "SHOWER",
-    "KITCHEN",
-    "PANTRY",
-    "BAR",
-    "LAUNDRY",
-    "POWDER",
-    "FREIGHT"
-
-];
-
-if (
-    words.length > 1
-) {
-
-    const hasKeyword =
-        sectionKeywords.some(
-            keyword =>
-                upper.includes(
-                    keyword
-                )
-        );
-
-    if (!hasKeyword)
-        return false;
-
-}
-
-if (
-    words.length === 1
-) {
+    ];
 
     if (
-        !validSingleWordSections.includes(
-            upper
-        )
+        words.length === 1
     ) {
-        return false;
+
+        if (
+            !validSingleWordSections.includes(
+                upper
+            )
+        ) {
+            return false;
+        }
+
     }
 
-}
-   if (
-    words.length === 1
-) {
+    const sectionKeywords = [
+
+        "ROOM",
+        "BATH",
+        "BATHROOM",
+        "ENSUITE",
+        "SHOWER",
+        "KITCHEN",
+        "PANTRY",
+        "BAR",
+        "LAUNDRY",
+        "POWDER",
+        "FREIGHT"
+
+    ];
+
+    if (
+        words.length > 1
+    ) {
+
+        const hasKeyword =
+            sectionKeywords.some(
+                keyword =>
+                    upper.includes(
+                        keyword
+                    )
+            );
+
+        if (!hasKeyword)
+            return false;
+
+    }
 
     const uppercaseWords =
         words.filter(
             word =>
-                /^[A-Z0-9&/()-]+$/.test(word)
+                /^[A-Z0-9&/()-]+$/
+                    .test(word)
         );
 
     return (
