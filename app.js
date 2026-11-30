@@ -261,9 +261,6 @@ function isSectionRow(text) {
     words.length === 1
 ) {
 
-    if (!containsKeyword)
-        return false;
-
 }
 
     const uppercaseWords =
