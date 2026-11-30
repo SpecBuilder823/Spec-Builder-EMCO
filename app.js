@@ -57,6 +57,18 @@ async function readQuote() {
 
         const groupedRows =
             buildRowLines(rows);
+       
+       console.clear();
+
+console.log(
+    "========== PDF ROWS =========="
+);
+
+groupedRows.forEach(row => {
+
+    console.log(row.text);
+
+});
 
         extractSections(
             groupedRows
