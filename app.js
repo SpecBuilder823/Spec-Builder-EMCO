@@ -452,59 +452,96 @@ function extractSections(rows) {
 ===================================================== */
 
 function renderSections() {
+    const container = document.getElementById("sectionList");
 
-    const container =
-        document.getElementById(
-            "sectionList"
-        );
-
-    if (!container)
-        return;
-
-    if (
-        !detectedSections.length
-    ) {
-
-        container.innerHTML =
-            `
-            <div class="empty-state">
-                No sections detected yet
-            </div>
-            `;
-
-        updateSectionDropdown();
-
-        return;
-
-    }
+    if (!container) return;
 
     container.innerHTML = "";
 
-    detectedSections.forEach(
-        section => {
+    if (!detectedSections.length) {
+        container.innerHTML = `
+            <div class="empty-state">No sections detected yet</div>
+        `;
+        updateSectionDropdown();
+        return;
+    }
 
-            const div =
-                document.createElement(
-                    "div"
-                );
+    detectedSections.forEach((section, index) => {
+        const row = document.createElement("div");
+        row.className = "section-item";
 
-            div.className =
-                "section-item";
+        const name = document.createElement("span");
+        name.textContent = section.title;
 
-            div.textContent =
-                section.title;
+        const editButton = document.createElement("button");
+        editButton.type = "button";
+        editButton.textContent = "Edit";
+        editButton.addEventListener("click", () => editSection(index));
 
-            container.appendChild(
-                div
-            );
+        const deleteButton = document.createElement("button");
+        deleteButton.type = "button";
+        deleteButton.textContent = "Delete";
+        deleteButton.addEventListener("click", () => deleteSection(index));
 
-        }
-    );
+        row.append(name, editButton, deleteButton);
+        container.appendChild(row);
+    });
 
     updateSectionDropdown();
-
 }
 
+function editSection(index) {
+    const section = detectedSections[index];
+
+    if (!section) return;
+
+    const newName = prompt("Enter the new section name:", section.title);
+
+    if (newName === null) return;
+
+    const trimmedName = newName.trim();
+
+    if (!trimmedName) {
+        alert("Section name cannot be empty.");
+        return;
+    }
+
+    const oldName = section.title;
+    section.title = trimmedName;
+
+    products.forEach(product => {
+        if (product.section === oldName) {
+            product.section = trimmedName;
+        }
+    });
+
+    renderSections();
+    renderProducts();
+}
+
+function deleteSection(index) {
+    const section = detectedSections[index];
+
+    if (!section) return;
+
+    const assignedProducts = products.filter(
+        product => product.section === section.title
+    );
+
+    const message = assignedProducts.length
+        ? `Delete "${section.title}" and its ${assignedProducts.length} assigned product(s)?`
+        : `Delete section "${section.title}"?`;
+
+    if (!confirm(message)) return;
+
+    detectedSections.splice(index, 1);
+    products = products.filter(
+        product => product.section !== section.title
+    );
+
+    renderSections();
+    renderProducts();
+}
 /* =====================================================
    RENDER PRODUCTS
 ===================================================== */
