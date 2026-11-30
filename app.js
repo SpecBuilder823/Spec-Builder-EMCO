@@ -306,7 +306,7 @@ function isSectionRow(text) {
     const uppercaseWords =
         words.filter(
             word =>
-                /^[A-Z0-9&/()-]+$/
+                /^[A-Z0-9&/+()-]+$/
                     .test(word)
         );
 
