@@ -1,13 +1,5 @@
-/* =====================================================
-   GLOBAL DATA
-===================================================== */
-
 let detectedSections = [];
 let products = [];
-
-/* =====================================================
-   PDF IMPORT
-===================================================== */
 
 async function readQuote() {
 
@@ -40,9 +32,7 @@ async function readQuote() {
         ) {
 
             const page =
-                await pdf.getPage(
-                    pageNumber
-                );
+                await pdf.getPage(pageNumber);
 
             const content =
                 await page.getTextContent();
@@ -50,20 +40,14 @@ async function readQuote() {
             content.items.forEach(item => {
 
                 rows.push({
-                    text:
-                        (item.str || "")
-                        .trim(),
-                    x:
-                        item.transform[4],
-                    y:
-                        Math.round(
-                            item.transform[5]
-                        ),
-                    page:
-                        pageNumber
+                    text: (item.str || "").trim(),
+                    x: item.transform[4],
+                    y: Math.round(item.transform[5]),
+                    page: pageNumber
                 });
 
             });
+
         }
 
         buildSections(rows);
@@ -72,11 +56,7 @@ async function readQuote() {
         renderProducts();
 
         alert(
-            "Loaded " +
-            detectedSections.length +
-            " sections and " +
-            products.length +
-            " products"
+            `Loaded ${detectedSections.length} sections and ${products.length} products`
         );
 
     }
@@ -84,17 +64,9 @@ async function readQuote() {
 
         console.error(error);
 
-        alert(
-            "Error reading PDF"
-        );
+        alert("Error reading PDF");
 
     }
-}
-
-/* =====================================================
-   BUILD SECTIONS
-===================================================== */
-
 function buildSections(rows) {
 
     detectedSections = [];
@@ -104,38 +76,27 @@ function buildSections(rows) {
 
     rows.forEach(row => {
 
-        if (!row.text)
-            return;
+        if (!row.text) return;
 
         let existing =
             groupedRows.find(
                 r =>
                     r.page === row.page &&
-                    Math.abs(
-                        r.y - row.y
-                    ) < 3
+                    Math.abs(r.y - row.y) < 3
             );
 
         if (existing) {
 
-            existing.parts.push(
-                row
-            );
+            existing.parts.push(row);
 
         } else {
 
             groupedRows.push({
-
-                page:
-                    row.page,
-
-                y:
-                    row.y,
-
-                parts:
-                    [row]
-
+                page: row.page,
+                y: row.y,
+                parts: [row]
             });
+
         }
 
     });
@@ -143,15 +104,12 @@ function buildSections(rows) {
     groupedRows.forEach(r => {
 
         r.parts.sort(
-            (a, b) =>
-                a.x - b.x
+            (a, b) => a.x - b.x
         );
 
         r.text =
             r.parts
-                .map(
-                    p => p.text
-                )
+                .map(p => p.text)
                 .join(" ")
                 .replace(/\s+/g, " ")
                 .trim();
@@ -160,100 +118,61 @@ function buildSections(rows) {
 
     groupedRows.sort((a, b) => {
 
-        if (
-            a.page !== b.page
-        ) {
-
-            return (
-                a.page - b.page
-            );
-
+        if (a.page !== b.page) {
+            return a.page - b.page;
         }
 
         return b.y - a.y;
 
     });
 
-    let currentSection =
-        null;
+    let currentSection = null;
 
     groupedRows.forEach(row => {
 
-        const text =
-            row.text;
+        const text = row.text;
 
-        if (!text)
-            return;
+        if (!text) return;
 
-        if (
-            isSectionTitle(
-                text
-            )
-        ) {
+        if (isSectionTitle(text)) {
 
-            currentSection =
-                text;
+            currentSection = text;
 
             detectedSections.push({
-
-                title:
-                    text
-
+                title: text
             });
 
             return;
 
         }
 
-        if (
-            !currentSection
-        )
-            return;
+        if (!currentSection) return;
 
         const product =
-            extractProduct(
-                row.parts
-            );
+            extractProduct(row.parts);
 
-        if (
-            product
-        ) {
+        if (!product) return;
 
-            products.push({
-
-                section:
-                    currentSection,
-
-                brand:
-                    product.brand,
-
-                model:
-                    product.model,
-
-                description:
-                    product.description
-
-            });
-
-        }
+        products.push({
+            section: currentSection,
+            brand: product.brand,
+            model: product.model,
+            description: product.description
+        });
 
     });
 
 }
-
-/* =====================================================
-   SECTION DETECTION
-===================================================== */
-
 function isSectionTitle(text) {
 
     const value =
         text.trim();
 
-    if (
-        value.length < 4
-    )
+    if (value.length < 4)
         return false;
+
+    const upper =
+        value.toUpperCase();
 
     const blocked = [
 
@@ -270,106 +189,61 @@ function isSectionTitle(text) {
 
     ];
 
-    const upper =
-        value.toUpperCase();
-
     if (
         blocked.some(
-            word =>
-                upper.includes(
-                    word
-                )
+            word => upper.includes(word)
         )
     ) {
         return false;
     }
 
-    if (
-        /\$/.test(
-            value
-        )
-    ) {
+    if (value.includes("$"))
         return false;
-    }
 
     const words =
         value.split(" ");
 
     const uppercaseWords =
-        words.filter(
-            word =>
-                /^[A-Z0-9&/()-]+$/
-                .test(word)
+        words.filter(word =>
+            /^[A-Z0-9&/()-]+$/.test(word)
         );
 
     return (
-        words.length >= 1 &&
         uppercaseWords.length ===
         words.length
     );
 
 }
-
-/* =====================================================
-   PRODUCT DETECTION
-===================================================== */
-
 function extractProduct(parts) {
 
-    if (
-        !parts ||
-        parts.length < 2
-    ) {
+    if (!parts || parts.length < 2)
         return null;
-    }
 
     parts.sort(
-        (a, b) =>
-            a.x - b.x
+        (a, b) => a.x - b.x
     );
 
     const model =
-        parts[0].text
-        .trim();
+        parts[0].text.trim();
 
     const description =
         parts
         .slice(1)
-        .map(
-            p => p.text
-        )
+        .map(p => p.text)
         .join(" ")
         .trim();
 
-    if (
-        description.length < 3
-    ) {
+    if (description.length < 3)
         return null;
-    }
-
-    const firstWord =
-        description
-        .split(" ")[0] ||
-        "";
 
     return {
-
         brand:
-            firstWord,
-
-        model:
-            model,
-
-        description:
-            description
-
+            description.split(" ")[0] || "",
+        model,
+        description
     };
+
 }
-
-/* =====================================================
-   RENDER SECTIONS
-===================================================== */
-
 function renderSections() {
 
     const container =
@@ -385,47 +259,32 @@ function renderSections() {
     ) {
 
         container.innerHTML =
-            `
-            <div class="empty-state">
-                No sections detected yet
-            </div>
-            `;
+            '<div class="empty-state">No sections detected yet</div>';
 
         return;
+
     }
 
     container.innerHTML = "";
 
-    detectedSections.forEach(
-        section => {
+    detectedSections.forEach(section => {
 
-            const div =
-                document.createElement(
-                    "div"
-                );
+        const div =
+            document.createElement("div");
 
-            div.className =
-                "section-item";
+        div.className =
+            "section-item";
 
-            div.innerHTML =
-                `
-                ${section.title}
-                `;
+        div.textContent =
+            section.title;
 
-            container.appendChild(
-                div
-            );
+        container.appendChild(div);
 
-        }
-    );
+    });
 
     updateSectionDropdown();
+
 }
-
-/* =====================================================
-   RENDER PRODUCTS
-===================================================== */
-
 function renderProducts() {
 
     const container =
@@ -436,61 +295,37 @@ function renderProducts() {
     if (!container)
         return;
 
-    if (
-        !products.length
-    ) {
+    if (!products.length) {
 
         container.innerHTML =
-            `
-            <div class="empty-state">
-                No products loaded yet
-            </div>
-            `;
+            '<div class="empty-state">No products loaded yet</div>';
 
         return;
+
     }
 
-    container.innerHTML =
-        "";
+    container.innerHTML = "";
 
-    products.forEach(
-        product => {
+    products.forEach(product => {
 
-            const card =
-                document.createElement(
-                    "div"
-                );
+        const card =
+            document.createElement("div");
 
-            card.className =
-                "product-item";
+        card.className =
+            "product-item";
 
-            card.innerHTML =
-                `
-                <strong>
-                    ${product.section}
-                </strong>
-                <br>
-                ${product.brand}
-                <br>
-                ${product.model}
-                <br>
-                <small>
-                    ${product.description}
-                </small>
-                `;
+        card.innerHTML = `
+            <strong>${product.section}</strong><br>
+            ${product.brand}<br>
+            ${product.model}<br>
+            <small>${product.description}</small>
+        `;
 
-            container.appendChild(
-                card
-            );
+        container.appendChild(card);
 
-        }
-    );
+    });
+
 }
-
-/* =====================================================
-   SECTION DROPDOWN
-===================================================== */
-
 function updateSectionDropdown() {
 
     const select =
@@ -498,11 +333,9 @@ function updateSectionDropdown() {
             "manualSection"
         );
 
-    if (!select)
-        return;
+    if (!select) return;
 
-    select.innerHTML =
-        "";
+    select.innerHTML = "";
 
     detectedSections.forEach(
         section => {
@@ -524,11 +357,8 @@ function updateSectionDropdown() {
 
         }
     );
-}
 
-/* =====================================================
-   MANUAL SECTION
-===================================================== */
+}
 
 function showAddSection() {
 
@@ -537,9 +367,8 @@ function showAddSection() {
             "addSectionCard"
         )
         .classList
-        .remove(
-            "hidden"
-        );
+        .remove("hidden");
+
 }
 
 function addSection() {
@@ -552,24 +381,17 @@ function addSection() {
     const name =
         input.value.trim();
 
-    if (!name)
-        return;
+    if (!name) return;
 
     detectedSections.push({
-
-        title:
-            name
-
+        title: name
     });
 
     renderSections();
 
     input.value = "";
-}
 
-/* =====================================================
-   MANUAL PRODUCT
-===================================================== */
+}
 
 function showAddProduct() {
 
@@ -578,9 +400,8 @@ function showAddProduct() {
             "manualProductCard"
         )
         .classList
-        .remove(
-            "hidden"
-        );
+        .remove("hidden");
+
 }
 
 function addProduct() {
@@ -592,19 +413,19 @@ function addProduct() {
 
     const brand =
         document
-        .getElementById(
-            "manualBrand"
-        )
-        .value
-        .trim();
+            .getElementById(
+                "manualBrand"
+            )
+            .value
+            .trim();
 
     const model =
         document
-        .getElementById(
-            "manualModel"
-        )
-        .value
-        .trim();
+            .getElementById(
+                "manualModel"
+            )
+            .value
+            .trim();
 
     if (
         !section ||
@@ -615,13 +436,10 @@ function addProduct() {
     }
 
     products.push({
-
         section,
         brand,
         model,
-        description:
-            model
-
+        description: model
     });
 
     renderProducts();
@@ -633,4 +451,6 @@ function addProduct() {
     document.getElementById(
         "manualModel"
     ).value = "";
+
+}
 }
