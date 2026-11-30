@@ -371,6 +371,7 @@ function isGenericSectionCandidate(text) {
         /[A-Z]/.test(text) &&
         /^[A-Z0-9&+()'., \/-]+$/.test(text);
    }
+
 function isProductContinuation(row, previousRow) {
     if (
         !previousRow ||
@@ -392,7 +393,6 @@ function isProductContinuation(row, previousRow) {
     }
 
     return Math.abs(currentStartX - previousDescriptionPart.x) <= 10;
-}
 }
 
 function isProductRow(row) {
