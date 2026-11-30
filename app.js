@@ -370,6 +370,28 @@ function isGenericSectionCandidate(text) {
     return text === upper &&
         /[A-Z]/.test(text) &&
         /^[A-Z0-9&+()'., \/-]+$/.test(text);
+function isProductContinuation(row, previousRow) {
+    if (
+        !previousRow ||
+        row.page !== previousRow.page ||
+        !isProductRow(previousRow)
+    ) {
+        return false;
+    }
+
+    const currentStartX = row.parts?.[0]?.x;
+
+    const previousDescriptionPart = previousRow.parts?.find(part =>
+        /[A-Za-z]/.test(part.text) &&
+        !/^\d{4,}$/.test(part.text.trim())
+    );
+
+    if (currentStartX === undefined || !previousDescriptionPart) {
+        return false;
+    }
+
+    return Math.abs(currentStartX - previousDescriptionPart.x) <= 10;
+}
 }
 
 function isProductRow(row) {
@@ -432,6 +454,7 @@ function extractSections(rows) {
 
     rows.forEach((row, index) => {
         const text = row.text.trim();
+        const previousRow = rows[index - 1];
         const nextRow = rows[index + 1];
 
         const alreadyDetected = isSectionRow(text);
@@ -440,7 +463,8 @@ function extractSections(rows) {
             nextRow &&
             row.page === nextRow.page &&
             isGenericSectionCandidate(text) &&
-            isProductRow(nextRow);
+            isProductRow(nextRow) &&
+            !isProductContinuation(row, previousRow);
 
         if (alreadyDetected || detectedByLayout) {
             const alreadyAdded = detectedSections.some(
