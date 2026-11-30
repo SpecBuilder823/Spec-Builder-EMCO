@@ -335,34 +335,65 @@ function isSectionRow(text) {
    EXTRACT SECTIONS
 ===================================================== */
 
-function extractSections(rows) {
+function isProductRow(row) {
+    const text = row.text.trim();
 
-    detectedSections = [];
-
-    rows.forEach(row => {
-
-        const text =
-            row.text.trim();
-
-        if (
-            isSectionRow(
-                text
-            )
-        ) {
-
-            detectedSections.push({
-
-                title:
-                    text
-
-            });
-
-        }
-
-    });
-
+    return /^\d{4,}\b/.test(text) &&
+        /[A-Za-z]{2,}/.test(text);
 }
 
+function isGenericSectionCandidate(text) {
+    if (!text || text.includes("$") || /^\d/.test(text)) {
+        return false;
+    }
+
+    const upper = text.toUpperCase();
+
+    const blocked = [
+        "MODEL NUMBER",
+        "PRODUCT DESCRIPTION",
+        "CUSTOMER",
+        "QUOTE",
+        "ADDRESS",
+        "DATE",
+        "PAGE ",
+        "SUB ",
+        "TOTAL",
+        "TAXES",
+        "GRAND"
+    ];
+
+    if (blocked.some(word => upper.includes(word))) {
+        return false;
+    }
+
+    return text === upper &&
+        /[A-Z]/.test(text) &&
+        /^[A-Z0-9&+()'., \/-]+$/.test(text);
+}
+
+function extractSections(rows) {
+    detectedSections = [];
+
+    rows.forEach((row, index) => {
+        const text = row.text.trim();
+        const nextRow = rows[index + 1];
+
+        const alreadyDetected = isSectionRow(text);
+
+        const detectedByLayout =
+            nextRow &&
+            row.page === nextRow.page &&
+            isGenericSectionCandidate(text) &&
+            isProductRow(nextRow);
+
+        if (alreadyDetected || detectedByLayout) {
+            if (!detectedSections.some(section => section.title === text)) {
+                detectedSections.push({ title: text });
+            }
+        }
+    });
+}
 /* =====================================================
    RENDER SECTIONS
 ===================================================== */
