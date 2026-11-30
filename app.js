@@ -370,6 +370,7 @@ function isGenericSectionCandidate(text) {
     return text === upper &&
         /[A-Z]/.test(text) &&
         /^[A-Z0-9&+()'., \/-]+$/.test(text);
+   }
 function isProductContinuation(row, previousRow) {
     if (
         !previousRow ||
