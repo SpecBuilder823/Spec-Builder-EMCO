@@ -244,19 +244,64 @@ function isSectionRow(text) {
 
     const validSingleWordSections = [
 
-        "KITCHEN",
-        "PANTRY",
-        "BAR",
-        "LAUNDRY",
-       "BATHROOM",
-   "ENSUITE",
-       "POWDER",
-       "SHOWER",
-       "TOILET",
-       "BATH",
+    "KITCHEN",
+    "PANTRY",
+    "BAR",
+    "LAUNDRY",
+    "BATHROOM",
+    "BATH",
+    "ENSUITE",
+    "TOILETS",
+    "TOILET"
 
-    ];
+];
 
+const sectionKeywords = [
+
+    "ROOM",
+    "BATH",
+    "BATHROOM",
+    "ENSUITE",
+    "SHOWER",
+    "KITCHEN",
+    "PANTRY",
+    "BAR",
+    "LAUNDRY",
+    "POWDER",
+    "FREIGHT"
+
+];
+
+if (
+    words.length > 1
+) {
+
+    const hasKeyword =
+        sectionKeywords.some(
+            keyword =>
+                upper.includes(
+                    keyword
+                )
+        );
+
+    if (!hasKeyword)
+        return false;
+
+}
+
+if (
+    words.length === 1
+) {
+
+    if (
+        !validSingleWordSections.includes(
+            upper
+        )
+    ) {
+        return false;
+    }
+
+}
    if (
     words.length === 1
 ) {
