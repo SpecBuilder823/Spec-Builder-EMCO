@@ -193,7 +193,18 @@ function isSectionRow(text) {
         return false;
 
     if (text.length < 4)
-        return false;
+    return false;
+
+const cleaned =
+    text.replace(/\s+/g, "");
+
+if (
+    /^[A-Z]\d[A-Z]\d[A-Z]\d$/i.test(
+        cleaned
+    )
+) {
+    return false;
+}
    
    if (/^[A-Z]\d[A-Z]\d[A-Z]\d$/i.test(text))
         return false;
