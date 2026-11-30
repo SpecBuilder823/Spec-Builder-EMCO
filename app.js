@@ -58,27 +58,25 @@ async function readQuote() {
         const groupedRows =
             buildRowLines(rows);
 
+        extractSections(
+            groupedRows
+        );
+
+        renderSections();
+
         console.clear();
 
         console.log(
-            "========== PDF ROWS =========="
+            "========== SECTIONS =========="
         );
 
-        groupedRows.forEach(row => {
-
-            console.log(
-                `[P${row.page}] ${row.text}`
-            );
-
-        });
+        console.table(
+            detectedSections
+        );
 
         alert(
-            "PDF Loaded\n\n" +
-            "Pages: " +
-            pdf.numPages +
-            "\nRows: " +
-            groupedRows.length +
-            "\n\nOpen F12 > Console"
+            "PDF Loaded\n\nSections Found: " +
+            detectedSections.length
         );
 
     }
@@ -96,7 +94,7 @@ async function readQuote() {
 }
 
 /* =====================================================
-   ROW BUILDER
+   BUILD ROWS
 ===================================================== */
 
 function buildRowLines(items) {
@@ -132,11 +130,15 @@ function buildRowLines(items) {
 
             };
 
-            grouped.push(row);
+            grouped.push(
+                row
+            );
 
         }
 
-        row.parts.push(item);
+        row.parts.push(
+            item
+        );
 
     });
 
@@ -165,7 +167,8 @@ function buildRowLines(items) {
         ) {
 
             return (
-                a.page - b.page
+                a.page -
+                b.page
             );
 
         }
@@ -181,7 +184,106 @@ function buildRowLines(items) {
 }
 
 /* =====================================================
-   SECTION LIST
+   SECTION DETECTOR
+===================================================== */
+
+function isSectionRow(text) {
+
+    if (!text)
+        return false;
+
+    if (text.length < 4)
+        return false;
+
+    if (text.includes("$"))
+        return false;
+
+    if (/^\d/.test(text))
+        return false;
+
+    const blocked = [
+
+        "MODEL NUMBER",
+        "PRODUCT DESCRIPTION",
+        "PRICE",
+        "CUSTOMER",
+        "QUOTE",
+        "ADDRESS",
+        "DATE",
+        "PAGE ",
+        "SUB ",
+        "TOTAL",
+        "TAXES",
+        "GRAND"
+
+    ];
+
+    const upper =
+        text.toUpperCase();
+
+    if (
+        blocked.some(
+            word =>
+                upper.includes(
+                    word
+                )
+        )
+    ) {
+        return false;
+    }
+
+    const words =
+        text.split(" ");
+
+    const uppercaseWords =
+        words.filter(
+            word =>
+                /^[A-Z0-9&/()-]+$/
+                .test(word)
+        );
+
+    return (
+        words.length > 0 &&
+        uppercaseWords.length ===
+        words.length
+    );
+
+}
+
+/* =====================================================
+   EXTRACT SECTIONS
+===================================================== */
+
+function extractSections(rows) {
+
+    detectedSections = [];
+
+    rows.forEach(row => {
+
+        const text =
+            row.text.trim();
+
+        if (
+            isSectionRow(
+                text
+            )
+        ) {
+
+            detectedSections.push({
+
+                title:
+                    text
+
+            });
+
+        }
+
+    });
+
+}
+
+/* =====================================================
+   RENDER SECTIONS
 ===================================================== */
 
 function renderSections() {
@@ -199,7 +301,11 @@ function renderSections() {
     ) {
 
         container.innerHTML =
-            '<div class="empty-state">No sections detected yet</div>';
+            `
+            <div class="empty-state">
+                No sections detected yet
+            </div>
+            `;
 
         updateSectionDropdown();
 
@@ -235,7 +341,7 @@ function renderSections() {
 }
 
 /* =====================================================
-   PRODUCTS LIST
+   RENDER PRODUCTS
 ===================================================== */
 
 function renderProducts() {
@@ -253,40 +359,52 @@ function renderProducts() {
     ) {
 
         container.innerHTML =
-            '<div class="empty-state">No products loaded yet</div>';
+            `
+            <div class="empty-state">
+                No products loaded yet
+            </div>
+            `;
 
         return;
 
     }
 
-    container.innerHTML = "";
+    container.innerHTML =
+        "";
 
-    products.forEach(product => {
+    products.forEach(
+        product => {
 
-        const card =
-            document.createElement(
-                "div"
+            const card =
+                document.createElement(
+                    "div"
+                );
+
+            card.className =
+                "product-item";
+
+            card.innerHTML =
+                `
+                <strong>
+                    ${product.section}
+                </strong>
+                <br>
+                ${product.brand}
+                <br>
+                ${product.model}
+                `;
+
+            container.appendChild(
+                card
             );
 
-        card.className =
-            "product-item";
-
-        card.innerHTML = `
-            <strong>${product.section}</strong><br>
-            ${product.brand}<br>
-            ${product.model}
-        `;
-
-        container.appendChild(
-            card
-        );
-
-    });
+        }
+    );
 
 }
 
 /* =====================================================
-   DROPDOWN UPDATE
+   UPDATE DROPDOWN
 ===================================================== */
 
 function updateSectionDropdown() {
@@ -335,7 +453,9 @@ function showAddSection() {
             "addSectionCard"
         )
         .classList
-        .remove("hidden");
+        .remove(
+            "hidden"
+        );
 
 }
 
@@ -376,7 +496,9 @@ function showAddProduct() {
             "manualProductCard"
         )
         .classList
-        .remove("hidden");
+        .remove(
+            "hidden"
+        );
 
 }
 
@@ -432,7 +554,7 @@ function addProduct() {
 }
 
 /* =====================================================
-   INITIALIZE
+   INIT
 ===================================================== */
 
 renderSections();
