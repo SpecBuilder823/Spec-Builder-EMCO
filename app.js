@@ -338,16 +338,23 @@ function isSectionRow(text) {
 function isProductRow(row) {
     const text = row.text.trim();
 
-    return /^\d{4,}\b/.test(text) &&
+    const hasDescription =
         /[A-Za-z]{2,}/.test(text);
+
+    const hasQuantityAndPrice =
+        /\s\d{1,3}\s+\$?\s?\d[\d,]*\.\d{2}/.test(text);
+
+    return hasDescription && hasQuantityAndPrice;
 }
 
 function isGenericSectionCandidate(text) {
-    if (!text || text.includes("$") || /^\d/.test(text)) {
+    const value = text.trim();
+
+    if (!value || value.includes("$")) {
         return false;
     }
 
-    const upper = text.toUpperCase();
+    const upper = value.toUpperCase();
 
     const blocked = [
         "MODEL NUMBER",
@@ -367,10 +374,27 @@ function isGenericSectionCandidate(text) {
         return false;
     }
 
-    return text === upper &&
-        /[A-Z]/.test(text) &&
-        /^[A-Z0-9&+()'., \/-]+$/.test(text);
-   }
+    const isDimensionHeader =
+        /^\d{1,3}\s*[xX×]\s*\d{1,3}$/.test(value);
+
+    const isShortNumericHeader =
+        /^\d{1,3}$/.test(value);
+
+    const isMeasurementTitle =
+        /^\d{1,3}\s*(?:"|IN)?\s+[A-Z][A-Z0-9&+()'"., \/-]*$/i.test(value);
+
+    if (
+        isDimensionHeader ||
+        isShortNumericHeader ||
+        isMeasurementTitle
+    ) {
+        return true;
+    }
+
+    return value === upper &&
+        /[A-Z]/.test(value) &&
+        /^[A-Z0-9&+()'"., \/-]+$/.test(value);
+}
 
 function isProductRow(row) {
     const parts = row.text.trim().split(/\s+/);
