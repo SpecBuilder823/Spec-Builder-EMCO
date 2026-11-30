@@ -193,21 +193,18 @@ function isSectionRow(text) {
         return false;
 
     if (text.length < 4)
-    return false;
-
-const cleaned =
-    text.replace(/\s+/g, "");
-
-if (
-    /^[A-Z]\d[A-Z]\d[A-Z]\d$/i.test(
-        cleaned
-    )
-) {
-    return false;
-}
-   
-   if (/^[A-Z]\d[A-Z]\d[A-Z]\d$/i.test(text))
         return false;
+
+    const cleaned =
+        text.replace(/\s+/g, "");
+
+    if (
+        /^[A-Z]\d[A-Z]\d[A-Z]\d$/i.test(
+            cleaned
+        )
+    ) {
+        return false;
+    }
 
     if (text.includes("$"))
         return false;
@@ -245,36 +242,34 @@ if (
     ) {
         return false;
     }
-const words =
-    text.split(" ");
 
-const upper =
-    text.toUpperCase();
+    const words =
+        text.split(" ");
 
-const validSingleWordSections = [
+    const validSingleWordSections = [
 
-    "KITCHEN",
-    "PANTRY",
-    "BAR",
-    "LAUNDRY"
+        "KITCHEN",
+        "PANTRY",
+        "BAR",
+        "LAUNDRY"
 
-];
+    ];
 
-if (
-    words.length === 1 &&
-    !validSingleWordSections.includes(
-        upper
-    )
-) {
-    return false;
-}
+    if (
+        words.length === 1 &&
+        !validSingleWordSections.includes(
+            upper
+        )
+    ) {
+        return false;
+    }
 
-const uppercaseWords =
-    words.filter(
-        word =>
-            /^[A-Z0-9&/()-]+$/
-            .test(word)
-    );
+    const uppercaseWords =
+        words.filter(
+            word =>
+                /^[A-Z0-9&/()-]+$/
+                .test(word)
+        );
 
     return (
         words.length > 0 &&
