@@ -550,64 +550,85 @@ function deleteSection(index) {
 ===================================================== */
 
 function renderProducts() {
+    const container = document.getElementById("productsContainer");
 
-    const container =
-        document.getElementById(
-            "productsContainer"
-        );
+    if (!container) return;
 
-    if (!container)
+    container.innerHTML = "";
+
+    if (!products.length) {
+        container.innerHTML = `
+            <div class="empty-state">No products loaded yet</div>
+        `;
         return;
-
-    if (
-        !products.length
-    ) {
-
-        container.innerHTML =
-            `
-            <div class="empty-state">
-                No products loaded yet
-            </div>
-            `;
-
-        return;
-
     }
 
-    container.innerHTML =
-        "";
+    const groups = new Map();
 
-    products.forEach(
-        product => {
+    products.forEach(product => {
+        const sectionName = product.section || "Section not identified";
 
-            const card =
-                document.createElement(
-                    "div"
-                );
-
-            card.className =
-                "product-item";
-
-            card.innerHTML =
-                `
-                <strong>
-                    ${product.section}
-                </strong>
-                <br>
-                ${product.brand}
-                <br>
-                ${product.model}
-                `;
-
-            container.appendChild(
-                card
-            );
-
+        if (!groups.has(sectionName)) {
+            groups.set(sectionName, []);
         }
-    );
 
+        groups.get(sectionName).push(product);
+    });
+
+    groups.forEach((sectionProducts, sectionName) => {
+        const sectionCard = document.createElement("div");
+        sectionCard.className = "product-section";
+
+        const heading = document.createElement("h4");
+        heading.textContent = sectionName;
+        sectionCard.appendChild(heading);
+
+        const tableWrapper = document.createElement("div");
+        tableWrapper.className = "product-table-wrapper";
+
+        const table = document.createElement("table");
+        table.className = "product-table";
+
+        table.innerHTML = `
+            <thead>
+                <tr>
+                    <th>Brand</th>
+                    <th>Model Number</th>
+                    <th>Description</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+        `;
+
+        const body = document.createElement("tbody");
+
+        sectionProducts.forEach(product => {
+            const row = document.createElement("tr");
+
+            const brandCell = document.createElement("td");
+            brandCell.textContent = product.brand || "Brand not identified";
+
+            const modelCell = document.createElement("td");
+            modelCell.textContent = product.model || "Model not identified";
+
+            const descriptionCell = document.createElement("td");
+            descriptionCell.textContent = product.description || "";
+
+            const statusCell = document.createElement("td");
+            statusCell.textContent = product.reviewRequired
+                ? "Review needed"
+                : "Identified";
+
+            row.append(brandCell, modelCell, descriptionCell, statusCell);
+            body.appendChild(row);
+        });
+
+        table.appendChild(body);
+        tableWrapper.appendChild(table);
+        sectionCard.appendChild(tableWrapper);
+        container.appendChild(sectionCard);
+    });
 }
-
 /* =====================================================
    PRODUCT EXTRACTION
 ===================================================== */
@@ -671,7 +692,10 @@ function findQuoteBrand(description) {
 }
 
 function findQuoteModel(value) {
-    const text = normalizeQuoteText(value).toUpperCase();
+    const text = normalizeQuoteText(value)
+        .toUpperCase()
+        .replace(/\s*-\s*/g, "-")
+        .replace(/\s*\/\s*/g, "/");
 
     const tokens =
         text.match(/\b[A-Z0-9]+(?:[-/][A-Z0-9]+)*\b/g) || [];
