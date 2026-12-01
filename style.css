@@ -565,3 +565,37 @@ button:hover,
     font: inherit;
     cursor: pointer;
 }
+
+.add-section-inline {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 18px;
+}
+
+.add-section-inline input {
+    height: 42px;
+}
+
+.add-section-inline .btn,
+.add-section-inline .btn-outline {
+    height: 42px;
+    min-width: 92px;
+    padding: 0 16px;
+    font: inherit;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.add-section-inline .btn {
+    border: 1px solid #111111;
+    background: #111111;
+    color: #ffffff;
+}
+
+.add-section-inline .btn-outline {
+    border: 1px solid var(--border);
+    background: #ffffff;
+    color: #111111;
+}
