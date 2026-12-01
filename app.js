@@ -1151,39 +1151,28 @@ function showAddSection() {
     input?.focus();
 }
 
-function hideAddSection() {
-    const form = document.getElementById("addSectionForm");
+function cancelAddSection() {
     const input = document.getElementById("sectionName");
-
-    form?.classList.add("hidden");
 
     if (input) {
         input.value = "";
+        input.focus();
     }
 }
 
 function addSection() {
     const input = document.getElementById("sectionName");
-    const name = input?.value.trim();
+    const name = input.value.trim();
 
     if (!name) {
         alert("Enter a section name.");
         return;
     }
 
-    const alreadyExists = detectedSections.some(
-        section => section.title.toLowerCase() === name.toLowerCase()
-    );
-
-    if (alreadyExists) {
-        alert("This section already exists.");
-        return;
-    }
-
     detectedSections.push({ title: name });
 
     renderSections();
-    hideAddSection();
+    cancelAddSection();
 }
 
 /* =====================================================
