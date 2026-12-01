@@ -158,8 +158,7 @@ async function generateSpecificationBook() {
         const pageWidth = 595;
         const pageHeight = 842;
         const pageSize = [pageWidth, pageHeight];
-        const navy = rgb(0.07, 0.15, 0.27);
-        const gold = rgb(0.78, 0.65, 0.40);
+        const black = rgb(0, 0, 0);
         const white = rgb(1, 1, 1);
 
         const projectName =
@@ -195,94 +194,31 @@ async function generateSpecificationBook() {
         }
 
         function drawLogoPanel(page) {
-            page.drawRectangle({
-                x: 0,
-                y: 0,
-                width: pageWidth,
-                height: 120,
-                color: navy
-            });
+    const panelHeight = 76;
 
-            const scale = Math.min(
-                300 / logoImage.width,
-                76 / logoImage.height
-            );
-            const logoWidth = logoImage.width * scale;
-            const logoHeight = logoImage.height * scale;
+    page.drawRectangle({
+        x: 0,
+        y: 0,
+        width: pageWidth,
+        height: panelHeight,
+        color: black
+    });
 
-            page.drawImage(logoImage, {
-                x: (pageWidth - logoWidth) / 2,
-                y: 22 + (76 - logoHeight) / 2,
-                width: logoWidth,
-                height: logoHeight
-            });
-        }
+    const scale = Math.min(
+        260 / logoImage.width,
+        48 / logoImage.height
+    );
 
-        // Cover page
-        const cover = book.addPage(pageSize);
+    const logoWidth = logoImage.width * scale;
+    const logoHeight = logoImage.height * scale;
 
-        drawCenteredText(
-            cover,
-            projectName.toUpperCase(),
-            735,
-            20,
-            regularFont,
-            navy
-        );
-
-        cover.drawRectangle({
-            x: 0,
-            y: 600,
-            width: 165,
-            height: 4,
-            color: navy
-        });
-
-        cover.drawRectangle({
-            x: pageWidth - 165,
-            y: 340,
-            width: 165,
-            height: 4,
-            color: navy
-        });
-
-        drawCenteredText(
-            cover,
-            "SPECIFICATIONS",
-            465,
-            30,
-            boldFont,
-            navy
-        );
-
-        drawCenteredText(
-            cover,
-            "SHEET",
-            420,
-            26,
-            boldFont,
-            navy
-        );
-
-        drawCenteredText(
-            cover,
-            "Elaborated by",
-            220,
-            13,
-            boldFont,
-            navy
-        );
-
-        if (preparedBy) {
-            drawCenteredText(
-                cover,
-                preparedBy,
-                192,
-                17,
-                regularFont,
-                navy
-            );
-        }
+    page.drawImage(logoImage, {
+        x: (pageWidth - logoWidth) / 2,
+        y: 14 + (48 - logoHeight) / 2,
+        width: logoWidth,
+        height: logoHeight
+    });
+}
 
         drawLogoPanel(cover);
 
@@ -327,7 +263,7 @@ async function generateSpecificationBook() {
                 430,
                 25,
                 boldFont,
-                navy
+                black
             );
 
             drawLogoPanel(divider);
