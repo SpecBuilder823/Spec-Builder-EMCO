@@ -166,20 +166,38 @@ async function generateSpecificationBook() {
         const preparedBy =
             document.getElementById("preparedBy")?.value.trim() || "";
 
-        const logoElement = document.querySelector(".logo");
+       const logoResponse = await fetch(
+    new URL("TheEnsuiteLogo_BlackOnWhite (1).webp", window.location.href)
+);
 
-        if (!logoElement?.src) {
-            throw new Error("The Ensuite logo was not found on the page.");
-        }
+if (!logoResponse.ok) {
+    throw new Error("The black Ensuite logo could not be loaded.");
+}
 
-        const logoResponse = await fetch(logoElement.src);
+const logoBitmap = await createImageBitmap(await logoResponse.blob());
+const logoCanvas = document.createElement("canvas");
+logoCanvas.width = logoBitmap.width;
+logoCanvas.height = logoBitmap.height;
 
-        if (!logoResponse.ok) {
-            throw new Error("The Ensuite logo could not be loaded.");
-        }
+const logoContext = logoCanvas.getContext("2d");
 
-        const logoBytes = new Uint8Array(await logoResponse.arrayBuffer());
-        const logoImage = await book.embedPng(logoBytes);
+if (!logoContext) {
+    throw new Error("Could not process the black Ensuite logo.");
+}
+
+logoContext.drawImage(logoBitmap, 0, 0);
+
+const logoPng = await new Promise(resolve =>
+    logoCanvas.toBlob(resolve, "image/png")
+);
+
+if (!logoPng) {
+    throw new Error("Could not convert the logo to PNG.");
+}
+
+const logoImage = await book.embedPng(
+    new Uint8Array(await logoPng.arrayBuffer())
+);
 
         function drawCenteredText(page, text, y, size, font, color) {
             const textWidth = font.widthOfTextAtSize(text, size);
@@ -193,20 +211,12 @@ async function generateSpecificationBook() {
             });
         }
 
-        function drawLogoPanel(page) {
-    const panelHeight = 76;
-
-    page.drawRectangle({
-        x: 0,
-        y: 0,
-        width: pageWidth,
-        height: panelHeight,
-        color: black
-    });
-
+       function drawLogo(page) {
+    const maxWidth = 230;
+    const maxHeight = 90;
     const scale = Math.min(
-        260 / logoImage.width,
-        48 / logoImage.height
+        maxWidth / logoImage.width,
+        maxHeight / logoImage.height
     );
 
     const logoWidth = logoImage.width * scale;
@@ -214,7 +224,7 @@ async function generateSpecificationBook() {
 
     page.drawImage(logoImage, {
         x: (pageWidth - logoWidth) / 2,
-        y: 14 + (48 - logoHeight) / 2,
+        y: 75,
         width: logoWidth,
         height: logoHeight
     });
