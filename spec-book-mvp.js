@@ -332,16 +332,46 @@ drawLogo(cover);
             // Section divider page
             const divider = book.addPage(pageSize);
 
-            drawCenteredText(
-                divider,
-                sectionName.toUpperCase(),
-                430,
-                25,
-                boldFont,
-                black
-            );
+const spacedSectionName = sectionName
+    .toUpperCase()
+    .replace(/([A-Z])/g, "$1 ")
+    .trim();
 
-            drawLogo(divider);
+let titleSize = 24;
+
+while (
+    boldFont.widthOfTextAtSize(spacedSectionName, titleSize) > pageWidth - 80 &&
+    titleSize > 12
+) {
+    titleSize -= 1;
+}
+
+divider.drawRectangle({
+    x: 0,
+    y: 730,
+    width: 180,
+    height: 3,
+    color: black
+});
+
+drawCenteredText(
+    divider,
+    spacedSectionName,
+    610,
+    titleSize,
+    boldFont,
+    black
+);
+
+divider.drawRectangle({
+    x: pageWidth - 180,
+    y: 465,
+    width: 180,
+    height: 3,
+    color: black
+});
+
+drawLogo(divider);
 
             // Append the PDFs assigned to this section.
             for (const product of sectionProducts) {
