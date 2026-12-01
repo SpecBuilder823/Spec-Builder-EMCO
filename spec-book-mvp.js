@@ -357,7 +357,7 @@ divider.drawRectangle({
 drawCenteredText(
     divider,
     spacedSectionName,
-    610,
+    442,
     titleSize,
     boldFont,
     black
@@ -365,7 +365,7 @@ drawCenteredText(
 
 divider.drawRectangle({
     x: pageWidth - 180,
-    y: 465,
+    y: 340,
     width: 180,
     height: 3,
     color: black
