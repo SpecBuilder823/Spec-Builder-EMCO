@@ -311,11 +311,13 @@ async function generateSpecificationBook() {
             `Specification book created with ${addedPdfCount} uploaded PDF file(s).`
         );
     } catch (error) {
-        console.error(error);
-        alert(
-            "Could not create the specification book. Check that the logo and attached files are available and that the files are valid PDFs."
-        );
-    } finally {
+    console.error("Specification book error:", error);
+
+    alert(
+        "Could not create the specification book.\n\n" +
+        (error?.message || String(error))
+    );
+} finally {
         if (button) {
             button.disabled = false;
             button.textContent = "Generate Specification Book";
