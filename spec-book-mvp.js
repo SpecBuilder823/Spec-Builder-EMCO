@@ -295,7 +295,7 @@ if (preparedBy) {
     );
 }
 
-drawLogoPanel(cover);
+drawLogo(cover);
 
         // Keep sections in the same order as the quote.
         const sectionNames = [];
@@ -341,7 +341,7 @@ drawLogoPanel(cover);
                 black
             );
 
-            drawLogoPanel(divider);
+            drawLogo(divider);
 
             // Append the PDFs assigned to this section.
             for (const product of sectionProducts) {
