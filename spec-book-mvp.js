@@ -288,7 +288,7 @@ cover.drawRectangle({
 
 drawCenteredText(
     cover,
-    "SPECIFICATIONS",
+    "SPECIFICATION",
     465,
     30,
     boldFont,
@@ -297,7 +297,7 @@ drawCenteredText(
 
 drawCenteredText(
     cover,
-    "SHEET",
+    "SHEETS",
     420,
     26,
     boldFont,
