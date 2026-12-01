@@ -476,6 +476,10 @@ function renderSections() {
 
     if (!container) return;
 
+    document
+        .getElementById("addSectionForm")
+        ?.classList.remove("hidden");
+
     container.innerHTML = "";
 
     if (!detectedSections.length) {
