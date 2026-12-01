@@ -290,3 +290,18 @@ margin-
     background: #b42318;
     color: white;
 }
+
+.search-spec-button {
+    margin: 3px;
+    padding: 6px 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: white;
+    color: var(--navy);
+    cursor: pointer;
+}
+
+.spec-status-select {
+    max-width: 180px;
+    padding: 6px;
+}
