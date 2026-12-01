@@ -348,7 +348,7 @@ while (
 
 divider.drawRectangle({
     x: 0,
-    y: 730,
+    y: 600,
     width: 180,
     height: 3,
     color: black
