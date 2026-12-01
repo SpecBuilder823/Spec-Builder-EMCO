@@ -535,3 +535,33 @@ button:hover,
         text-align: left;
     }
 }
+
+.add-section-inline {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 18px;
+    padding: 14px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: #fafaf9;
+}
+
+.add-section-inline.hidden {
+    display: none;
+}
+
+.add-section-inline input {
+    min-width: 220px;
+}
+
+.btn-outline {
+    padding: 10px 16px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: #ffffff;
+    color: #111111;
+    font: inherit;
+    cursor: pointer;
+}
