@@ -596,6 +596,7 @@ function renderProducts() {
                     <th>Model Number</th>
                     <th>Description</th>
                     <th>Status</th>
+                    <th>Action</th>
                 </tr>
             </thead>
         `;
@@ -619,7 +620,23 @@ function renderProducts() {
                 ? "Review needed"
                 : "Identified";
 
-            row.append(brandCell, modelCell, descriptionCell, statusCell);
+            const actionCell = document.createElement("td");
+            const deleteButton = document.createElement("button");
+            deleteButton.type = "button";
+            deleteButton.className = "delete-product-button";
+            deleteButton.textContent = "Delete";
+            deleteButton.addEventListener("click", () => {
+                deleteProduct(products.indexOf(product));
+            });
+
+            actionCell.appendChild(deleteButton);
+            row.append(
+                brandCell,
+                modelCell,
+                descriptionCell,
+                statusCell,
+                actionCell
+            );
             body.appendChild(row);
         });
 
@@ -628,6 +645,21 @@ function renderProducts() {
         sectionCard.appendChild(tableWrapper);
         container.appendChild(sectionCard);
     });
+}
+
+function deleteProduct(index) {
+    const product = products[index];
+
+    if (!product) return;
+
+    const productName = product.modelNumber || product.model || "this product";
+
+    if (!confirm(`Delete "${productName}" from "${product.section}"?`)) {
+        return;
+    }
+
+    products.splice(index, 1);
+    renderProducts();
 }
 /* =====================================================
    PRODUCT EXTRACTION
