@@ -220,7 +220,72 @@ async function generateSpecificationBook() {
     });
 }
 
-        drawLogoPanel(cover);
+        const cover = book.addPage(pageSize);
+
+drawCenteredText(
+    cover,
+    projectName.toUpperCase(),
+    735,
+    20,
+    regularFont,
+    black
+);
+
+cover.drawRectangle({
+    x: 0,
+    y: 600,
+    width: 165,
+    height: 2,
+    color: black
+});
+
+cover.drawRectangle({
+    x: pageWidth - 165,
+    y: 340,
+    width: 165,
+    height: 2,
+    color: black
+});
+
+drawCenteredText(
+    cover,
+    "SPECIFICATIONS",
+    465,
+    30,
+    boldFont,
+    black
+);
+
+drawCenteredText(
+    cover,
+    "SHEET",
+    420,
+    26,
+    boldFont,
+    black
+);
+
+drawCenteredText(
+    cover,
+    "Elaborated by",
+    220,
+    13,
+    boldFont,
+    black
+);
+
+if (preparedBy) {
+    drawCenteredText(
+        cover,
+        preparedBy,
+        192,
+        17,
+        regularFont,
+        black
+    );
+}
+
+drawLogoPanel(cover);
 
         // Keep sections in the same order as the quote.
         const sectionNames = [];
