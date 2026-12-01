@@ -117,7 +117,7 @@ function renderProducts() {
 }
 
 async function generateSpecificationBook() {
-    if (!window.PDFLib) {
+    if (!window.PDFLib || !PDFLib.PDFDocument) {
         alert("The PDF generator did not load. Refresh the page and try again.");
         return;
     }
@@ -136,7 +136,7 @@ async function generateSpecificationBook() {
     if (
         missingCount > 0 &&
         !confirm(
-            `${missingCount} product(s) have no PDF attached. Generate the book with uploaded PDFs only?`
+            `${missingCount} product(s) do not have a spec sheet attached. Generate a book with the uploaded PDFs only?`
         )
     ) {
         return;
@@ -154,79 +154,146 @@ async function generateSpecificationBook() {
         const book = await PDFDocument.create();
         const regularFont = await book.embedFont(StandardFonts.Helvetica);
         const boldFont = await book.embedFont(StandardFonts.HelveticaBold);
-        const pageSize = [612, 792];
+
+        const pageWidth = 595;
+        const pageHeight = 842;
+        const pageSize = [pageWidth, pageHeight];
         const navy = rgb(0.07, 0.15, 0.27);
         const gold = rgb(0.78, 0.65, 0.40);
+        const white = rgb(1, 1, 1);
 
         const projectName =
-            document.getElementById("projectName")?.value.trim() || "";
+            document.getElementById("projectName")?.value.trim() || "Project";
         const preparedBy =
             document.getElementById("preparedBy")?.value.trim() || "";
 
-        const cover = book.addPage(pageSize);
-        cover.drawRectangle({
-            x: 0,
-            y: 540,
-            width: 612,
-            height: 252,
-            color: navy
-        });
-        cover.drawRectangle({
-            x: 56,
-            y: 525,
-            width: 500,
-            height: 4,
-            color: gold
-        });
-        cover.drawText("SPECIFICATION BOOK", {
-            x: 56,
-            y: 650,
-            size: 26,
-            font: boldFont,
-            color: rgb(1, 1, 1)
-        });
-        cover.drawText("THE ENSUITE", {
-            x: 56,
-            y: 610,
-            size: 15,
-            font: regularFont,
-            color: rgb(1, 1, 1)
-        });
+        const logoElement = document.querySelector(".logo");
 
-        if (projectName) {
-            cover.drawText("Project", {
-                x: 56,
-                y: 450,
-                size: 11,
-                font: boldFont,
+        if (!logoElement?.src) {
+            throw new Error("The Ensuite logo was not found on the page.");
+        }
+
+        const logoResponse = await fetch(logoElement.src);
+
+        if (!logoResponse.ok) {
+            throw new Error("The Ensuite logo could not be loaded.");
+        }
+
+        const logoBytes = new Uint8Array(await logoResponse.arrayBuffer());
+        const logoImage = await book.embedPng(logoBytes);
+
+        function drawCenteredText(page, text, y, size, font, color) {
+            const textWidth = font.widthOfTextAtSize(text, size);
+
+            page.drawText(text, {
+                x: (pageWidth - textWidth) / 2,
+                y,
+                size,
+                font,
+                color
+            });
+        }
+
+        function drawLogoPanel(page) {
+            page.drawRectangle({
+                x: 0,
+                y: 0,
+                width: pageWidth,
+                height: 120,
                 color: navy
             });
-            cover.drawText(projectName, {
-                x: 56,
-                y: 425,
-                size: 20,
-                font: boldFont,
-                color: navy,
-                maxWidth: 500
+
+            const scale = Math.min(
+                300 / logoImage.width,
+                76 / logoImage.height
+            );
+            const logoWidth = logoImage.width * scale;
+            const logoHeight = logoImage.height * scale;
+
+            page.drawImage(logoImage, {
+                x: (pageWidth - logoWidth) / 2,
+                y: 22 + (76 - logoHeight) / 2,
+                width: logoWidth,
+                height: logoHeight
             });
         }
+
+        // Cover page
+        const cover = book.addPage(pageSize);
+
+        drawCenteredText(
+            cover,
+            projectName.toUpperCase(),
+            735,
+            20,
+            regularFont,
+            navy
+        );
+
+        cover.drawRectangle({
+            x: 0,
+            y: 600,
+            width: 165,
+            height: 4,
+            color: navy
+        });
+
+        cover.drawRectangle({
+            x: pageWidth - 165,
+            y: 340,
+            width: 165,
+            height: 4,
+            color: navy
+        });
+
+        drawCenteredText(
+            cover,
+            "SPECIFICATIONS",
+            465,
+            30,
+            boldFont,
+            navy
+        );
+
+        drawCenteredText(
+            cover,
+            "SHEET",
+            420,
+            26,
+            boldFont,
+            navy
+        );
+
+        drawCenteredText(
+            cover,
+            "Elaborated by",
+            220,
+            13,
+            boldFont,
+            navy
+        );
 
         if (preparedBy) {
-            cover.drawText(`Prepared by: ${preparedBy}`, {
-                x: 56,
-                y: 350,
-                size: 14,
-                font: regularFont,
-                color: navy,
-                maxWidth: 500
-            });
+            drawCenteredText(
+                cover,
+                preparedBy,
+                192,
+                17,
+                regularFont,
+                navy
+            );
         }
 
+        drawLogoPanel(cover);
+
+        // Keep sections in the same order as the quote.
         const sectionNames = [];
 
         (detectedSections || []).forEach(section => {
             if (
-                productsWithFiles.some(product => product.section === section.title) &&
+                productsWithFiles.some(
+                    product => product.section === section.title
+                ) &&
                 !sectionNames.includes(section.title)
             ) {
                 sectionNames.push(section.title);
@@ -234,77 +301,83 @@ async function generateSpecificationBook() {
         });
 
         productsWithFiles.forEach(product => {
-            const section = product.section || "Other Products";
-            if (!sectionNames.includes(section)) {
-                sectionNames.push(section);
+            const name = product.section || "Other Products";
+
+            if (!sectionNames.includes(name)) {
+                sectionNames.push(name);
             }
         });
 
+        let addedPdfCount = 0;
+
         for (const sectionName of sectionNames) {
             const sectionProducts = productsWithFiles.filter(
-                product => (product.section || "Other Products") === sectionName
+                product =>
+                    (product.section || "Other Products") === sectionName
             );
 
             if (!sectionProducts.length) continue;
 
+            // Section divider page
             const divider = book.addPage(pageSize);
-            divider.drawRectangle({
-                x: 0,
-                y: 0,
-                width: 612,
-                height: 792,
-                color: rgb(0.96, 0.96, 0.95)
-            });
-            divider.drawText("SPECIFICATION SECTION", {
-                x: 56,
-                y: 650,
-                size: 12,
-                font: boldFont,
-                color: gold
-            });
-            divider.drawText(sectionName, {
-                x: 56,
-                y: 600,
-                size: 24,
-                font: boldFont,
-                color: navy,
-                maxWidth: 500
-            });
 
+            drawCenteredText(
+                divider,
+                sectionName.toUpperCase(),
+                430,
+                25,
+                boldFont,
+                navy
+            );
+
+            drawLogoPanel(divider);
+
+            // Append the PDFs assigned to this section.
             for (const product of sectionProducts) {
                 for (const file of product.specFiles || []) {
                     const source = await PDFDocument.load(
                         await file.arrayBuffer()
                     );
-                    const pages = await book.copyPages(
+
+                    const copiedPages = await book.copyPages(
                         source,
                         source.getPageIndices()
                     );
-                    pages.forEach(page => book.addPage(page));
+
+                    copiedPages.forEach(page => book.addPage(page));
+                    addedPdfCount += 1;
                 }
             }
         }
 
         const pdfBytes = await book.save();
-        const blob = new Blob([pdfBytes], { type: "application/pdf" });
+        const blob = new Blob([pdfBytes], {
+            type: "application/pdf"
+        });
         const downloadUrl = URL.createObjectURL(blob);
-        const link = document.createElement("a");
-        const filename = (projectName || "Specification-Book")
+        const downloadLink = document.createElement("a");
+        const fileBaseName = projectName
             .trim()
             .replace(/[^a-z0-9]+/gi, "-")
             .replace(/^-|-$/g, "");
 
-        link.href = downloadUrl;
-        link.download = `${filename || "Specification-Book"}.pdf`;
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
+        downloadLink.href = downloadUrl;
+        downloadLink.download =
+            `${fileBaseName || "Specification-Book"}.pdf`;
+
+        document.body.appendChild(downloadLink);
+        downloadLink.click();
+        downloadLink.remove();
 
         setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
+
+        alert(
+            `Specification book created with ${addedPdfCount} uploaded PDF file(s).`
+        );
     } catch (error) {
         console.error(error);
         alert(
-            "Could not create the book. Make sure the attached files are valid, unprotected PDFs."
+            "Could not create the specification book. Check that the logo and attached files are available and that the files are valid PDFs."
         );
     } finally {
         if (button) {
@@ -312,6 +385,7 @@ async function generateSpecificationBook() {
             button.textContent = "Generate Specification Book";
         }
     }
+}
 }
 
 renderProducts();
