@@ -144,35 +144,28 @@
     </section>
 
     <!-- DETECTED SECTIONS -->
-
-    <section class="card">
+    
+<section class="card">
     <div class="section-header">
         <h3>Detected Sections</h3>
-
-        <button
-            type="button"
-            class="btn-small"
-            onclick="showAddSection()">
-            + Add Section
-        </button>
     </div>
 
-    <div id="addSectionForm" class="add-section-inline hidden">
+    <div id="addSectionForm" class="add-section-inline">
         <input
             id="sectionName"
-            placeholder="Section Name">
+            placeholder="Add Section">
 
         <button
             type="button"
             class="btn"
             onclick="addSection()">
-            Save Section
+            Save
         </button>
 
         <button
             type="button"
             class="btn-outline"
-            onclick="hideAddSection()">
+            onclick="cancelAddSection()">
             Cancel
         </button>
     </div>
@@ -183,7 +176,7 @@
         </div>
     </div>
 </section>
-    
+   
     <!-- PRODUCTS -->
 
     <section class="card">
