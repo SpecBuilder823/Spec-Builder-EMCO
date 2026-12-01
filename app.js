@@ -588,15 +588,14 @@ function renderProducts() {
 
         const table = document.createElement("table");
         table.className = "product-table";
-
         table.innerHTML = `
             <thead>
                 <tr>
                     <th>Brand</th>
                     <th>Model Number</th>
                     <th>Description</th>
-                    <th>Status</th>
-                    <th>Action</th>
+                    <th>Spec Sheet Status</th>
+                    <th>Actions</th>
                 </tr>
             </thead>
         `;
@@ -604,6 +603,7 @@ function renderProducts() {
         const body = document.createElement("tbody");
 
         sectionProducts.forEach(product => {
+            const productIndex = products.indexOf(product);
             const row = document.createElement("tr");
 
             const brandCell = document.createElement("td");
@@ -616,26 +616,53 @@ function renderProducts() {
             descriptionCell.textContent = product.description || "";
 
             const statusCell = document.createElement("td");
-            statusCell.textContent = product.reviewRequired
-                ? "Review needed"
-                : "Identified";
+            const statusSelect = document.createElement("select");
+            statusSelect.className = "spec-status-select";
 
-            const actionCell = document.createElement("td");
+            [
+                "Not searched",
+                "Search opened",
+                "Found on official site",
+                "Not found",
+                "Needs review"
+            ].forEach(status => {
+                const option = document.createElement("option");
+                option.value = status;
+                option.textContent = status;
+                statusSelect.appendChild(option);
+            });
+
+            statusSelect.value = product.specSearchStatus || "Not searched";
+            statusSelect.addEventListener("change", event => {
+                product.specSearchStatus = event.target.value;
+            });
+            statusCell.appendChild(statusSelect);
+
+            const actionsCell = document.createElement("td");
+
+            const searchButton = document.createElement("button");
+            searchButton.type = "button";
+            searchButton.className = "search-spec-button";
+            searchButton.textContent = "Find Official Spec";
+            searchButton.addEventListener("click", () => {
+                openSpecSearch(productIndex);
+            });
+
             const deleteButton = document.createElement("button");
             deleteButton.type = "button";
             deleteButton.className = "delete-product-button";
             deleteButton.textContent = "Delete";
             deleteButton.addEventListener("click", () => {
-                deleteProduct(products.indexOf(product));
+                deleteProduct(productIndex);
             });
 
-            actionCell.appendChild(deleteButton);
+            actionsCell.append(searchButton, deleteButton);
             row.append(
                 brandCell,
                 modelCell,
                 descriptionCell,
                 statusCell,
-                actionCell
+                actionsCell
             );
             body.appendChild(row);
         });
@@ -646,7 +673,6 @@ function renderProducts() {
         container.appendChild(sectionCard);
     });
 }
-
 function deleteProduct(index) {
     const product = products[index];
 
@@ -659,6 +685,51 @@ function deleteProduct(index) {
     }
 
     products.splice(index, 1);
+    renderProducts();
+}
+
+function openSpecSearch(index) {
+    const product = products[index];
+
+    if (!product) return;
+
+    const brand =
+        product.brand && product.brand !== "Brand not identified"
+            ? product.brand
+            : "";
+
+    const model =
+        product.modelNumber ||
+        (
+            product.model && product.model !== "Model not identified"
+                ? product.model
+                : ""
+        );
+
+    const description = model
+        ? ""
+        : (product.description || "").slice(0, 100);
+
+    const query = [
+        brand,
+        model,
+        description,
+        "official product specification sheet PDF"
+    ]
+        .filter(Boolean)
+        .join(" ");
+
+    const searchUrl =
+        `https://www.google.com/search?q=${encodeURIComponent(query)}`;
+
+    product.specSearchStatus = "Search opened";
+
+    const searchTab = window.open(searchUrl, "_blank");
+
+    if (searchTab) {
+        searchTab.opener = null;
+    }
+
     renderProducts();
 }
 /* =====================================================
