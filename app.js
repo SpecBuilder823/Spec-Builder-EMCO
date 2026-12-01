@@ -33,7 +33,7 @@ const extractedProjectName = extractProjectNameFromFileName(file.name);
 
 if (extractedProjectName) {
     document.getElementById("projectName").value =
-        `SPEC BOOK - ${extractedProjectName}`;
+        `${extractedProjectName}`;
 }
    
     try {
