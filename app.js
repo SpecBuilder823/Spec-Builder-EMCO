@@ -8,6 +8,17 @@ let products = [];
 /* =====================================================
    PDF IMPORT
 ===================================================== */
+function extractProjectNameFromFileName(fileName) {
+    const fileNameWithoutExtension = fileName
+        .replace(/\.[^.]+$/, "")
+        .trim();
+
+    const match = fileNameWithoutExtension.match(
+        /^Quote\s*-\s*(.+?)(?:\s*-\s*\d+)?$/i
+    );
+
+    return match ? match[1].trim() : "";
+}
 
 async function readQuote() {
 
@@ -18,7 +29,13 @@ async function readQuote() {
         alert("Select a PDF first");
         return;
     }
+const extractedProjectName = extractProjectNameFromFileName(file.name);
 
+if (extractedProjectName) {
+    document.getElementById("projectName").value =
+        `SPEC BOOK - ${extractedProjectName}`;
+}
+   
     try {
 
         const pdf =
