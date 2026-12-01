@@ -167,7 +167,7 @@ async function generateSpecificationBook() {
             document.getElementById("preparedBy")?.value.trim() || "";
 
        const logoResponse = await fetch(
-    new URL("TheEnsuiteLogo_BlackOnWhite (1).webp", window.location.href)
+    new URL("TheEnsuiteLogo_BlackOnWhite (1).png", window.location.href)
 );
 
 if (!logoResponse.ok) {
