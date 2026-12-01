@@ -146,52 +146,44 @@
     <!-- DETECTED SECTIONS -->
 
     <section class="card">
+    <div class="section-header">
+        <h3>Detected Sections</h3>
 
-        <div class="section-header">
+        <button
+            type="button"
+            class="btn-small"
+            onclick="showAddSection()">
+            + Add Section
+        </button>
+    </div>
 
-            <h3>
-
-                Detected Sections
-
-            </h3>
-
-        </div>
-
-        <div id="sectionList">
-
-            <div class="empty-state">
-
-                No sections detected yet
-
-            </div>
-
-        </div>
-
-    </section>
-
-    <!-- ADD SECTION -->
-<section
-        id="addSectionCard"
-        class="card">
-
-        <h3>Add Section</h3>
-
+    <div id="addSectionForm" class="add-section-inline hidden">
         <input
             id="sectionName"
             placeholder="Section Name">
 
-        <br><br>
-
         <button
-            class="btn"
             type="button"
+            class="btn"
             onclick="addSection()">
-
             Save Section
-
         </button>
 
-    </section>
+        <button
+            type="button"
+            class="btn-outline"
+            onclick="hideAddSection()">
+            Cancel
+        </button>
+    </div>
+
+    <div id="sectionList">
+        <div class="empty-state">
+            No sections detected yet
+        </div>
+    </div>
+</section>
+    
     <!-- PRODUCTS -->
 
     <section class="card">
