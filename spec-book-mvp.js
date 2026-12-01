@@ -1,8 +1,37 @@
+function updateSpecProgress() {
+    const progress = document.getElementById("specProgress");
+
+    if (!progress) return;
+
+    const total = products.length;
+    const completed = products.filter(
+        product => product.specFiles && product.specFiles.length > 0
+    ).length;
+
+    const percentage = total
+        ? Math.round((completed / total) * 100)
+        : 0;
+
+    progress.innerHTML = `
+        <div class="spec-progress-label">
+            ${completed} of ${total} products have spec sheets
+        </div>
+        <div class="spec-progress-track">
+            <div
+                class="spec-progress-fill"
+                style="width: ${percentage}%">
+            </div>
+        </div>
+    `;
+}
+
 function renderProducts() {
     const container = document.getElementById("productsContainer");
 
     if (!container) return;
 
+    updateSpecProgress();
+    
     container.innerHTML = "";
 
     if (!products.length) {
