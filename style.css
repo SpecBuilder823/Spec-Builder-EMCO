@@ -305,3 +305,75 @@ margin-
     max-width: 180px;
     padding: 6px;
 }
+
+/* PRODUCT SPEC TABLES */
+
+.product-section {
+    margin-top: 24px;
+}
+
+.product-section h4 {
+    margin-bottom: 14px;
+    color: var(--navy);
+    font-size: 22px;
+}
+
+.product-table-wrapper {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.product-table {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--card);
+}
+
+.product-table th,
+.product-table td {
+    padding: 14px 16px;
+    border: 1px solid var(--border);
+    text-align: left;
+    vertical-align: top;
+}
+
+.product-table th {
+    background: var(--light);
+    color: var(--navy);
+    font-weight: 700;
+}
+
+.product-table td {
+    line-height: 1.5;
+}
+
+.upload-spec-button,
+.delete-product-button {
+    display: block;
+    padding: 8px 12px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: white;
+    cursor: pointer;
+}
+
+.upload-spec-button {
+    margin-bottom: 8px;
+    color: var(--navy);
+}
+
+.delete-product-button {
+    color: #b42318;
+    border-color: #b42318;
+}
+
+.upload-spec-button:hover,
+.delete-product-button:hover {
+    background: var(--light);
+}
+
+@media (max-width: 700px) {
+    .product-table {
+        min-width: 760px;
+    }
+}
