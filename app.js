@@ -732,16 +732,50 @@ function findQuoteModel(value) {
     const tokens =
         text.match(/\b[A-Z0-9]+(?:[-/][A-Z0-9]+)*\b/g) || [];
 
-    return tokens.find(token => {
-        const hasLetters = /[A-Z]/.test(token);
-        const hasDigits = /\d/.test(token);
+    const validTokens = tokens.filter(token =>
+        token.length >= 4 &&
+        /\d/.test(token) &&
+        (/[A-Z]/.test(token) || /^\d{4,}$/.test(token))
+    );
 
-        return (
-            token.length >= 4 &&
-            hasDigits &&
-            (hasLetters || /^\d{4,}$/.test(token))
+    return (
+        validTokens.find(token => token.includes("-") && /[A-Z]/.test(token)) ||
+        validTokens.find(token => token.includes("-")) ||
+        validTokens[0] ||
+        ""
+    );
+}
+
+function findModelInDescription(description, brandMatch) {
+    let text = normalizeQuoteText(description)
+        .toUpperCase()
+        .replace(/\s*-\s*/g, "-");
+
+    if (brandMatch) {
+        const brandPosition = text.indexOf(
+            brandMatch.alias.toUpperCase()
         );
-    }) || "";
+
+        if (brandPosition >= 0) {
+            text = text.slice(
+                brandPosition + brandMatch.alias.length
+            );
+        }
+    }
+
+    const tokens =
+        text.match(/\b[A-Z0-9]+(?:[-/][A-Z0-9]+)*\b/g) || [];
+
+    const validTokens = tokens.filter(token =>
+        token.length >= 4 && /\d/.test(token)
+    );
+
+    return (
+        validTokens.find(token => token.includes("-") && /[A-Z]/.test(token)) ||
+        validTokens.find(token => token.includes("-")) ||
+        validTokens.find(token => /[A-Z]/.test(token)) ||
+        ""
+    );
 }
 
 function findQuoteColumnLayout(pageRows) {
@@ -811,120 +845,144 @@ function getQuoteProductCells(row, layout) {
 
 function extractProductsFromQuote(rows) {
     const extractedProducts = [];
-    const sectionTitles = (detectedSections || []).map(section =>
-        normalizeQuoteText(section.title).toUpperCase()
-    );
+    const pageRows = new Map();
+
+    rows.forEach(row => {
+        if (!pageRows.has(row.page)) {
+            pageRows.set(row.page, []);
+        }
+
+        pageRows.get(row.page).push(row);
+    });
+
+    const pageLayouts = new Map();
+
+    pageRows.forEach((rowsOnPage, pageNumber) => {
+        pageLayouts.set(
+            pageNumber,
+            findQuoteColumnLayout(rowsOnPage)
+        );
+    });
 
     let activeSection = "";
     let activeProduct = null;
-    let currentLayout = null;
+    let activeLayout = null;
 
-    rows.forEach(row => {
+    for (let index = 0; index < rows.length; index++) {
+        const row = rows[index];
         const text = normalizeQuoteText(row.text);
 
-        if (!text) return;
-
-        const upperText = text.toUpperCase();
+        if (!text) continue;
 
         const matchingSection = (detectedSections || []).find(section =>
-            normalizeQuoteText(section.title).toUpperCase() === upperText
+            normalizeQuoteText(section.title).toUpperCase() ===
+            text.toUpperCase()
         );
 
         if (matchingSection) {
             activeSection = matchingSection.title;
             activeProduct = null;
-            return;
+            continue;
         }
 
-        const pageRows = rows.filter(item => item.page === row.page);
-        const pageLayout = findQuoteColumnLayout(pageRows);
+        const pageLayout = pageLayouts.get(row.page);
 
         if (pageLayout) {
-            currentLayout = pageLayout;
+            activeLayout = pageLayout;
         }
 
         if (
             /MODEL\s*NUMBER/i.test(text) &&
             /PRODUCT\s*DESCRIPTION/i.test(text)
         ) {
-            return;
+            activeProduct = null;
+            continue;
         }
 
-        if (typeof isProductRow !== "function" || !isProductRow(row)) {
-            if (
+        const productRow =
+            typeof isProductRow === "function" &&
+            isProductRow(row);
+
+        if (!productRow) {
+            const closeToPreviousProduct =
                 activeProduct &&
                 activeProduct.page === row.page &&
-                !sectionTitles.includes(upperText)
-            ) {
-                const cells = getQuoteProductCells(row, currentLayout);
+                activeProduct.lastIndex === index - 1 &&
+                Math.abs(row.y - activeProduct.lastY) <= 20;
 
-                if (cells.description) {
+            if (closeToPreviousProduct) {
+                const cells = getQuoteProductCells(row, activeLayout);
+                const continuation = normalizeQuoteText(cells.description);
+
+                const isFooterText =
+                    /terms and conditions|all prices are subject|in no event|https?:\/\/|www\.|signature|grand total|subtotal/i
+                        .test(continuation);
+
+                if (continuation && !isFooterText) {
                     activeProduct.description = normalizeQuoteText(
-                        `${activeProduct.description} ${cells.description}`
+                        `${activeProduct.description} ${continuation}`
                     );
-                }
 
-                if (cells.model) {
-                    activeProduct.modelCell = normalizeQuoteText(
-                        `${activeProduct.modelCell} ${cells.model}`
-                    );
+                    activeProduct.lastIndex = index;
+                    activeProduct.lastY = row.y;
+                } else {
+                    activeProduct = null;
                 }
+            } else {
+                activeProduct = null;
             }
 
-            return;
+            continue;
         }
 
-        const cells = getQuoteProductCells(row, currentLayout);
-
-        const description =
-            cells.description || text;
+        const cells = getQuoteProductCells(row, activeLayout);
+        const description = normalizeQuoteText(
+            cells.description || text
+        );
 
         const brandMatch = findQuoteBrand(description);
 
-        let model = findQuoteModel(cells.model);
-
-        if (!model && brandMatch) {
-            const brandPosition = description
-                .toUpperCase()
-                .indexOf(brandMatch.alias.toUpperCase());
-
-            const textAfterBrand = description.slice(
-                brandPosition + brandMatch.alias.length
-            );
-
-            model = findQuoteModel(textAfterBrand);
-        }
+        const model =
+            findQuoteModel(cells.model) ||
+            findModelInDescription(description, brandMatch);
 
         const brand = brandMatch
             ? brandMatch.name
             : "Brand not identified";
 
-        const displayModel = model || "Model not identified";
+        const section = activeSection || "Section not identified";
+        const normalizedModel = model.toUpperCase();
+
+        const identity = normalizedModel
+            ? `MODEL:${normalizedModel}`
+            : `DESCRIPTION:${description.toUpperCase()}`;
 
         const duplicate = extractedProducts.some(product =>
-            product.section === activeSection &&
-            product.brand === brand &&
-            product.model === displayModel
+            product.section === section &&
+            product.identity === identity
         );
 
         if (duplicate) {
             activeProduct = null;
-            return;
+            continue;
         }
 
         const product = {
-            section: activeSection || "Section not identified",
+            section,
             brand,
-            model: displayModel,
+            model: model || "Model not identified",
             modelNumber: model,
             description,
             page: row.page,
+            lastY: row.y,
+            lastIndex: index,
+            identity,
             reviewRequired: !brandMatch || !model
         };
 
         extractedProducts.push(product);
         activeProduct = product;
-    });
+    }
 
     return extractedProducts;
 }
