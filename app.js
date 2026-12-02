@@ -759,6 +759,7 @@ function openSpecSearch(index) {
 
 const QUOTE_PRODUCT_BRANDS = [
     { name: "Riobel Pro", aliases: ["Riobel Pro"] },
+    { name: "Fluid", aliases: ["Fluid"] },
     { name: "Gerber", aliases: ["Gerber", "Globe Union"] },
     { name: "Fiora", aliases: ["Fiora", "AD Waters"] },
     { name: "Kohler", aliases: ["Kohler"] },
