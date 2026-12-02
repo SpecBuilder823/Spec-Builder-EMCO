@@ -145,6 +145,92 @@ function renderProducts() {
     });
 }
 
+async function createCompressedPdf(pdfBytes, onProgress) {
+    const sourcePdf = await pdfjsLib.getDocument({
+        data: new Uint8Array(pdfBytes)
+    }).promise;
+
+    const compressedPdf = await PDFLib.PDFDocument.create();
+    const dpi = 160;
+    const jpegQuality = 0.84;
+
+    try {
+        for (let pageNumber = 1; pageNumber <= sourcePdf.numPages; pageNumber++) {
+            const sourcePage = await sourcePdf.getPage(pageNumber);
+            const originalViewport = sourcePage.getViewport({ scale: 1 });
+
+            let scale = dpi / 72;
+            const largestSide = Math.max(
+                originalViewport.width,
+                originalViewport.height
+            );
+
+            if (largestSide * scale > 3000) {
+                scale = 3000 / largestSide;
+            }
+
+            const viewport = sourcePage.getViewport({ scale });
+            const canvas = document.createElement("canvas");
+
+            canvas.width = Math.ceil(viewport.width);
+            canvas.height = Math.ceil(viewport.height);
+
+            const context = canvas.getContext("2d", { alpha: false });
+
+            if (!context) {
+                throw new Error("Could not prepare a PDF page for compression.");
+            }
+
+            context.fillStyle = "#ffffff";
+            context.fillRect(0, 0, canvas.width, canvas.height);
+
+            await sourcePage.render({
+                canvasContext: context,
+                viewport,
+                background: "#ffffff"
+            }).promise;
+
+            const jpegBlob = await new Promise((resolve, reject) => {
+                canvas.toBlob(
+                    blob => blob
+                        ? resolve(blob)
+                        : reject(new Error("Could not compress a PDF page.")),
+                    "image/jpeg",
+                    jpegQuality
+                );
+            });
+
+            const image = await compressedPdf.embedJpg(
+                new Uint8Array(await jpegBlob.arrayBuffer())
+            );
+
+            const outputPage = compressedPdf.addPage([
+                originalViewport.width,
+                originalViewport.height
+            ]);
+
+            outputPage.drawImage(image, {
+                x: 0,
+                y: 0,
+                width: originalViewport.width,
+                height: originalViewport.height
+            });
+
+            canvas.width = 0;
+            canvas.height = 0;
+            sourcePage.cleanup();
+
+            if (onProgress) {
+                onProgress(pageNumber, sourcePdf.numPages);
+            }
+        }
+
+        return await compressedPdf.save();
+    } finally {
+        await sourcePdf.destroy();
+    }
+}
+
 async function generateSpecificationBook() {
     if (!window.PDFLib || !PDFLib.PDFDocument) {
         alert("The PDF generator did not load. Refresh the page and try again.");
@@ -421,42 +507,78 @@ drawLogo(divider);
         }
 
         const pdfBytes = await book.save();
-        const blob = new Blob([pdfBytes], {
-            type: "application/pdf"
-        });
-        const downloadUrl = URL.createObjectURL(blob);
-        const downloadLink = document.createElement("a");
-        const fileBaseName = projectName
-            .trim()
-            .replace(/[^a-z0-9]+/gi, "-")
-            .replace(/^-|-$/g, "");
+let finalPdfBytes = pdfBytes;
+let fileSuffix = "";
+let compressedSuccessfully = false;
 
-        downloadLink.href = downloadUrl;
-        downloadLink.download =
-            `${fileBaseName || "Specification-Book"}.pdf`;
+const chooseCompressed = confirm(
+    `The specification book is ready (${(pdfBytes.length / 1024 / 1024).toFixed(2)} MB).\n\n` +
+    "Choose OK to download a compressed copy for email. Its text will not be selectable.\n\n" +
+    "Choose Cancel to download the original-quality PDF."
+);
 
-        document.body.appendChild(downloadLink);
-        downloadLink.click();
-        downloadLink.remove();
+if (chooseCompressed) {
+    try {
+        if (button) {
+            button.textContent = "Compressing PDF...";
+        }
 
-        setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
-
-        alert(
-            `Specification book created with ${addedPdfCount} uploaded PDF file(s).`
+        const compressedBytes = await createCompressedPdf(
+            pdfBytes,
+            (currentPage, totalPages) => {
+                if (button) {
+                    button.textContent =
+                        `Compressing page ${currentPage} of ${totalPages}...`;
+                }
+            }
         );
-    } catch (error) {
-    console.error("Specification book error:", error);
+
+        if (compressedBytes.length < pdfBytes.length) {
+            finalPdfBytes = compressedBytes;
+            fileSuffix = "-Compressed";
+            compressedSuccessfully = true;
+        } else {
+            alert("Compression did not reduce the file size. The original PDF will be downloaded.");
+        }
+    } catch (compressionError) {
+        console.error("PDF compression error:", compressionError);
+        alert("The compressed copy could not be created. The original PDF will be downloaded.");
+    }
+}
+
+const blob = new Blob([finalPdfBytes], {
+    type: "application/pdf"
+});
+
+const downloadUrl = URL.createObjectURL(blob);
+const downloadLink = document.createElement("a");
+const fileBaseName = projectName
+    .trim()
+    .replace(/[^a-z0-9]+/gi, "-")
+    .replace(/^-|-$/g, "");
+
+downloadLink.href = downloadUrl;
+downloadLink.download =
+    `${fileBaseName || "Specification-Book"}${fileSuffix}.pdf`;
+
+document.body.appendChild(downloadLink);
+downloadLink.click();
+downloadLink.remove();
+
+setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
+
+if (compressedSuccessfully) {
+    const originalSize = (pdfBytes.length / 1024 / 1024).toFixed(2);
+    const compressedSize = (finalPdfBytes.length / 1024 / 1024).toFixed(2);
 
     alert(
-        "Could not create the specification book.\n\n" +
-        (error?.message || String(error))
+        `Specification book created with ${addedPdfCount} uploaded PDF file(s).\n\n` +
+        `Original: ${originalSize} MB\nCompressed: ${compressedSize} MB`
     );
-} finally {
-        if (button) {
-            button.disabled = false;
-            button.textContent = "Generate Specification Book";
-        }
-    }
+} else {
+    alert(
+        `Specification book created with ${addedPdfCount} uploaded PDF file(s).`
+    );
 }
 
 renderProducts();
