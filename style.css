@@ -692,3 +692,45 @@ button:hover,
     font-size: 0.9rem;
     white-space: pre-line;
 }
+
+.bulk-spec-upload {
+    box-sizing: border-box;
+    display: block;
+    width: min(100%, 620px);
+    padding: 12px;
+}
+
+.bulk-spec-upload label {
+    display: block;
+    margin-bottom: 8px;
+}
+
+#bulkSpecFiles {
+    display: inline-block;
+    width: min(100%, 360px);
+    vertical-align: middle;
+}
+
+#bulkMatchButton {
+    margin-left: 8px;
+    vertical-align: middle;
+}
+
+#bulkMatchStatus {
+    display: block;
+    max-width: 600px;
+    margin-top: 8px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 600px) {
+    #bulkSpecFiles {
+        display: block;
+        width: 100%;
+    }
+
+    #bulkMatchButton {
+        margin: 8px 0 0;
+    }
+}
