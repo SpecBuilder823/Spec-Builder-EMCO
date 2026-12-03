@@ -338,9 +338,9 @@ const emcoLogoImage = await book.embedPng(
             });
         }
 
-       function drawLogo(page) {
-    const maxWidth = 230;
-    const maxHeight = 90;
+      function drawLogo(page) {
+    const maxWidth = 150;
+    const maxHeight = 60;
     const scale = Math.min(
         maxWidth / logoImage.width,
         maxHeight / logoImage.height
@@ -350,8 +350,27 @@ const emcoLogoImage = await book.embedPng(
     const logoHeight = logoImage.height * scale;
 
     page.drawImage(logoImage, {
-        x: (pageWidth - logoWidth) / 2,
-        y: 75,
+        x: pageWidth - logoWidth - 42,
+        y: 55,
+        width: logoWidth,
+        height: logoHeight
+    });
+}
+
+function drawEmcoLogo(page) {
+    const maxWidth = 160;
+    const maxHeight = 36;
+    const scale = Math.min(
+        maxWidth / emcoLogoImage.width,
+        maxHeight / emcoLogoImage.height
+    );
+
+    const logoWidth = emcoLogoImage.width * scale;
+    const logoHeight = emcoLogoImage.height * scale;
+
+    page.drawImage(emcoLogoImage, {
+        x: 42,
+        y: 69,
         width: logoWidth,
         height: logoHeight
     });
@@ -423,6 +442,7 @@ if (preparedBy) {
 }
 
 drawLogo(cover);
+drawEmcoLogo(cover);
 
         // Keep sections in the same order as the quote.
         const sectionNames = [];
@@ -499,6 +519,7 @@ divider.drawRectangle({
 });
 
 drawLogo(divider);
+drawEmcoLogo(divider);
 
             // Append the PDFs assigned to this section.
             for (const product of sectionProducts) {
