@@ -176,16 +176,23 @@ groupedRows.forEach(row => {
 
 });
 
-                const emcoItemQuote = extractEmcoItemQuote(groupedRows);
+                const emcoNameQuote = extractEmcoNameQuote(groupedRows);
 
-        if (emcoItemQuote) {
-            detectedSections = emcoItemQuote.sections;
-            products = emcoItemQuote.products;
-        } else {
-            extractSections(groupedRows);
-            products = extractProductsFromQuote(groupedRows);
-        }
+if (emcoNameQuote) {
+    detectedSections = emcoNameQuote.sections;
+    products = emcoNameQuote.products;
+} else {
+    const emcoItemQuote = extractEmcoItemQuote(groupedRows);
 
+    if (emcoItemQuote) {
+        detectedSections = emcoItemQuote.sections;
+        products = emcoItemQuote.products;
+    } else {
+        extractSections(groupedRows);
+        products = extractProductsFromQuote(groupedRows);
+    }
+}
+       
         renderSections();
         renderProducts();
 
@@ -1267,6 +1274,94 @@ function getEmcoNameQuoteSectionTitle(text) {
     const match = value.match(/^\*{3}\s*(.*?)\s*\*{3}$/);
 
     return match ? normalizeQuoteText(match[1]) : "";
+}
+
+function extractEmcoNameQuote(rows) {
+    const layout = findEmcoNameQuoteLayout(rows);
+
+    if (!layout) return null;
+
+    const sections = [];
+    const extractedProducts = [];
+    let activeSection = "";
+
+    for (const row of rows) {
+        const sectionTitle = getEmcoNameQuoteSectionTitle(row.text);
+
+        if (sectionTitle) {
+            activeSection = sectionTitle;
+
+            if (!sections.some(section =>
+                section.title.toUpperCase() === sectionTitle.toUpperCase()
+            )) {
+                sections.push({ title: sectionTitle });
+            }
+
+            continue;
+        }
+
+        const skuPart = (row.parts || []).find(part =>
+            part.x >= layout.itemNumberX - 3 &&
+            part.x < layout.nameX - 3 &&
+            /^\d{5,10}$/.test(part.text.trim())
+        );
+
+        if (!skuPart) continue;
+
+        const nameRows = rows
+            .filter(candidate =>
+                candidate.page === row.page &&
+                Math.abs(candidate.y - row.y) <= 12 &&
+                !getEmcoNameQuoteSectionTitle(candidate.text)
+            )
+            .sort((a, b) => b.y - a.y);
+
+        const name = normalizeQuoteText(
+            nameRows
+                .flatMap(candidate =>
+                    (candidate.parts || [])
+                        .filter(part =>
+                            part.x >= layout.nameX - 3 &&
+                            part.x < layout.quantityX - 3
+                        )
+                        .map(part => part.text)
+                )
+                .join(" ")
+        );
+
+        if (!name) continue;
+
+        const brandMatch = findQuoteBrand(name);
+        const model = findQuoteModel(name);
+        const section = activeSection || "Section not identified";
+        const identity = model
+            ? `MODEL:${model.toUpperCase()}`
+            : `SKU:${skuPart.text.trim()}`;
+
+        const duplicate = extractedProducts.some(product =>
+            product.section === section &&
+            product.identity === identity
+        );
+
+        if (duplicate) continue;
+
+        extractedProducts.push({
+            section,
+            brand: brandMatch ? brandMatch.name : "Brand not identified",
+            model: model || "Model not identified",
+            modelNumber: model,
+            sku: skuPart.text.trim(),
+            description: name,
+            page: row.page,
+            identity,
+            reviewRequired: !brandMatch || !model
+        });
+    }
+
+    return {
+        sections,
+        products: extractedProducts
+    };
 }
 
 function getEmcoItemQuoteRow(row, layout) {
