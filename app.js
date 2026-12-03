@@ -766,6 +766,8 @@ function matchBulkSpecSheets() {
     const status = document.getElementById("bulkMatchStatus");
     const files = Array.from(fileInput?.files || []);
 
+    if (!status) return;
+
     if (!products.length) {
         status.textContent = "Read a quote before matching PDFs.";
         return;
@@ -784,19 +786,40 @@ function matchBulkSpecSheets() {
         const fileName = normalizeSpecMatchValue(file.name);
 
         const exactMatches = products.filter(product => {
-    const keys = [
-        product.sku,
-        product.modelNumber,
-        product.model
-    ].flatMap(getSpecMatchAliases);
+            const keys = [
+                product.sku,
+                product.modelNumber,
+                product.model
+            ].flatMap(getSpecMatchAliases);
 
-    return keys.some(key => fileName.includes(key));
-});
+            return keys.some(key => fileName.includes(key));
+        });
 
-let matches = exactMatches;
+        let matches = exactMatches;
 
-if (matches.length === 0) {
-           if (matches.length === 1) {
+        if (matches.length === 0) {
+            const originalFileName =
+                normalizeSpecMatchValue(file.name);
+            const fileFamily =
+                getKohlerModelFamily(file.name);
+
+            if (originalFileName.includes("KOHLER") && fileFamily) {
+                matches = products.filter(product => {
+                    const productModels = [
+                        product.sku,
+                        product.modelNumber,
+                        product.model
+                    ];
+
+                    return productModels.some(
+                        model =>
+                            getKohlerModelFamily(model) === fileFamily
+                    );
+                });
+            }
+        }
+
+        if (matches.length === 1) {
             const product = matches[0];
 
             if (!Array.isArray(product.specFiles)) {
@@ -812,6 +835,26 @@ if (matches.length === 0) {
         }
     }
 
+    renderProducts();
+
+    const messages = [
+        `${matchedCount} PDF(s) matched automatically.`,
+        `${unmatched.length} unmatched.`,
+        `${ambiguous.length} need review.`
+    ];
+
+    if (unmatched.length) {
+        messages.push(`No match: ${unmatched.join(", ")}`);
+    }
+
+    if (ambiguous.length) {
+        messages.push(
+            `Multiple possible matches: ${ambiguous.join(", ")}`
+        );
+    }
+
+    status.textContent = messages.join("\n");
+}
     renderProducts();
 
     const messages = [
