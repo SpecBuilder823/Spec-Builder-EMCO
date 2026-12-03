@@ -599,3 +599,44 @@ button:hover,
     background: #ffffff;
     color: #111111;
 }
+
+.quote-project-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    gap: 40px;
+    align-items: start;
+}
+
+.quote-project-card h3 {
+    margin-top: 0;
+}
+
+.project-fields {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(180px, 1fr);
+    gap: 28px;
+}
+
+.project-fields label {
+    display: block;
+    margin-bottom: 8px;
+}
+
+.project-fields input {
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.quote-project-card .upload-area {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+@media (max-width: 800px) {
+    .quote-project-card,
+    .project-fields {
+        grid-template-columns: 1fr;
+    }
+}
