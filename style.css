@@ -753,3 +753,10 @@ button.upload-spec-button:active,
     border-color: #b42318 !important;
     color: #fff !important;
 }
+
+#addSectionForm .btn-outline:hover,
+#addSectionForm .btn-outline:active {
+    background-color: #b42318 !important;
+    border-color: #b42318 !important;
+    color: #fff !important;
+}
