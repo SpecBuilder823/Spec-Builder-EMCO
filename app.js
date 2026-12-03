@@ -5,6 +5,39 @@
 let detectedSections = [];
 let products = [];
 
+function getProjectNameFromFileName(fileName) {
+    let projectName = (fileName || "")
+        .replace(/\.[^.]+$/, "")
+        .trim();
+
+    const hasQuotePrefix =
+        /^(?:quote|quotation)\s*[-–—:]\s*/i.test(projectName);
+
+    projectName = projectName
+        .replace(/^(?:quote|quotation)\s*[-–—:]\s*/i, "")
+        .replace(/\s*[-–—:]?\s*(?:quote|quotation)\s*$/i, "")
+        .replace(/_/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+
+    if (hasQuotePrefix) {
+        projectName = projectName
+            .replace(/\s*[-–—]\s*\d{3,}\s*$/, "")
+            .trim();
+    }
+
+    return projectName;
+}
+
+function fillProjectNameFromSelectedFile() {
+    const file = document.getElementById("pdfFile")?.files?.[0];
+    const projectNameInput = document.getElementById("projectName");
+
+    if (!file || !projectNameInput) return;
+
+    projectNameInput.value = getProjectNameFromFileName(file.name);
+}
+
 /* =====================================================
    PDF IMPORT
 ===================================================== */
@@ -1429,6 +1462,10 @@ function addProduct() {
 /* =====================================================
    INIT
 ===================================================== */
+
+document
+    .getElementById("pdfFile")
+    ?.addEventListener("change", fillProjectNameFromSelectedFile);
 
 renderSections();
 renderProducts();
