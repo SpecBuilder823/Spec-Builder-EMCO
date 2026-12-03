@@ -760,3 +760,7 @@ button.upload-spec-button:active,
     border-color: #b42318 !important;
     color: #fff !important;
 }
+
+.product-section .product-table button.delete-product-button {
+    color: #b42318 !important;
+}
