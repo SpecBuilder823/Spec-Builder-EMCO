@@ -99,6 +99,56 @@ function extractPreparedBy(rows) {
     return "";
 }
 
+function extractEmcoResponsibleName(rows) {
+    const firstPageRows = rows.filter(row =>
+        row.page === 1 && row.text
+    );
+
+    const responsibleRow = firstPageRows.find(row =>
+        (row.parts || []).some(part =>
+            /\bresponsible\b/i.test(part.text)
+        )
+    );
+
+    if (!responsibleRow) return "";
+
+    const responsiblePart = responsibleRow.parts.find(part =>
+        /\bresponsible\b/i.test(part.text)
+    );
+
+    const namePattern =
+        /^[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ'.-]*(?:\s+[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ'.-]*){1,3}$/;
+
+    const nearbyRows = firstPageRows
+        .filter(row =>
+            row !== responsibleRow &&
+            Math.abs(row.y - responsibleRow.y) <= 30
+        )
+        .sort((a, b) =>
+            Math.abs(a.y - responsibleRow.y) -
+            Math.abs(b.y - responsibleRow.y)
+        );
+
+    for (const row of nearbyRows) {
+        const candidate = normalizeQuoteText(
+            (row.parts || [])
+                .filter(part =>
+                    part.x >= responsiblePart.x - 5 &&
+                    part.x < responsiblePart.x + 95
+                )
+                .map(part => part.text.trim())
+                .filter(Boolean)
+                .join(" ")
+        );
+
+        if (namePattern.test(candidate)) {
+            return candidate;
+        }
+    }
+
+    return "";
+}
+
 async function readQuote() {
 
     const file =
@@ -154,7 +204,8 @@ if (extractedProjectName) {
         const groupedRows =
             buildRowLines(rows);
 
-       const preparedByName =
+      const preparedByName =
+    extractEmcoResponsibleName(groupedRows) ||
     extractEmcoContactName(groupedRows) ||
     extractPreparedBy(groupedRows);
        
@@ -178,20 +229,28 @@ groupedRows.forEach(row => {
 
 });
 
-                const emcoNameQuote = extractEmcoNameQuote(groupedRows);
+               const emcoOrderConfirmation =
+    extractEmcoOrderConfirmation(groupedRows);
 
-if (emcoNameQuote) {
-    detectedSections = emcoNameQuote.sections;
-    products = emcoNameQuote.products;
+if (emcoOrderConfirmation) {
+    detectedSections = emcoOrderConfirmation.sections;
+    products = emcoOrderConfirmation.products;
 } else {
-    const emcoItemQuote = extractEmcoItemQuote(groupedRows);
+    const emcoNameQuote = extractEmcoNameQuote(groupedRows);
 
-    if (emcoItemQuote) {
-        detectedSections = emcoItemQuote.sections;
-        products = emcoItemQuote.products;
+    if (emcoNameQuote) {
+        detectedSections = emcoNameQuote.sections;
+        products = emcoNameQuote.products;
     } else {
-        extractSections(groupedRows);
-        products = extractProductsFromQuote(groupedRows);
+        const emcoItemQuote = extractEmcoItemQuote(groupedRows);
+
+        if (emcoItemQuote) {
+            detectedSections = emcoItemQuote.sections;
+            products = emcoItemQuote.products;
+        } else {
+            extractSections(groupedRows);
+            products = extractProductsFromQuote(groupedRows);
+        }
     }
 }
        
@@ -1326,6 +1385,117 @@ function extractEmcoContactName(rows) {
     }
 
     return "";
+}
+
+function findEmcoOrderConfirmationLayout(rows) {
+    const isOrderConfirmation = rows.some(row =>
+        /\bORDER\s+CONFIRMATION\b/i.test(row.text)
+    );
+
+    const hasResponsible = rows.some(row =>
+        (row.parts || []).some(part =>
+            /\bRESPONSIBLE\b/i.test(part.text)
+        )
+    );
+
+    if (!isOrderConfirmation || !hasResponsible) {
+        return null;
+    }
+
+    for (const row of rows) {
+        const parts = row.parts || [];
+
+        const itemNumber = parts.find(part =>
+            /^ITEM(?:\s+NUMBER)?$/i.test(part.text.trim())
+        );
+
+        const name = parts.find(part =>
+            /^NAME$/i.test(part.text.trim())
+        );
+
+        const quantity = parts.find(part =>
+            /^QUANTITY$/i.test(part.text.trim())
+        );
+
+        if (itemNumber && name && quantity) {
+            return {
+                itemNumberX: itemNumber.x,
+                nameX: name.x,
+                quantityX: quantity.x
+            };
+        }
+    }
+
+    return null;
+}
+
+function extractEmcoOrderConfirmation(rows) {
+    const layout = findEmcoOrderConfirmationLayout(rows);
+
+    if (!layout) return null;
+
+    const extractedProducts = [];
+
+    for (const row of rows) {
+        const skuPart = (row.parts || []).find(part =>
+            part.x >= layout.itemNumberX - 3 &&
+            part.x < layout.nameX - 3 &&
+            /^(?:\d{5,10}|X[A-Z0-9-]+)$/i.test(part.text.trim())
+        );
+
+        if (!skuPart) continue;
+
+        const nameRows = rows
+            .filter(candidate =>
+                candidate.page === row.page &&
+                Math.abs(candidate.y - row.y) <= 12
+            )
+            .sort((a, b) => b.y - a.y);
+
+        const name = normalizeQuoteText(
+            nameRows
+                .flatMap(candidate =>
+                    (candidate.parts || [])
+                        .filter(part =>
+                            part.x >= layout.nameX - 3 &&
+                            part.x < layout.quantityX - 3
+                        )
+                        .map(part => part.text)
+                )
+                .join(" ")
+        );
+
+        if (!name) continue;
+
+        const brandMatch = findQuoteBrand(name);
+        const model = findQuoteModel(name);
+        const identity = model
+            ? `MODEL:${model.toUpperCase()}`
+            : `SKU:${skuPart.text.trim()}`;
+
+        const duplicate = extractedProducts.some(product =>
+            product.identity === identity
+        );
+
+        if (duplicate) continue;
+
+        extractedProducts.push({
+            section: "Items",
+            brand: brandMatch ? brandMatch.name : "Brand not identified",
+            model: model || "Model not identified",
+            modelNumber: model,
+            sku: skuPart.text.trim(),
+            description: name,
+            page: row.page,
+            identity,
+            reviewRequired: !brandMatch || !model
+        });
+    }
+
+    return {
+        sections: [],
+        products: extractedProducts
+    };
 }
 
 function extractEmcoNameQuote(rows) {
