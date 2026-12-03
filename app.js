@@ -1285,14 +1285,14 @@ function extractEmcoContactName(rows) {
 
     const contactRow = firstPageRows.find(row =>
         (row.parts || []).some(part =>
-            /^contact\s*:?$/i.test(part.text.trim())
+            /\bcontact\b/i.test(part.text)
         )
     );
 
     if (!contactRow) return "";
 
     const contactPart = contactRow.parts.find(part =>
-        /^contact\s*:?$/i.test(part.text.trim())
+        /\bcontact\b/i.test(part.text)
     );
 
     const namePattern =
