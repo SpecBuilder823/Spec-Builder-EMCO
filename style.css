@@ -666,38 +666,10 @@ button:hover,
 }
 
 .bulk-spec-upload {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    flex-wrap: wrap;
-    margin: 18px 0 24px;
-    padding: 16px;
-    border: 1px solid #e2e2e2;
-    border-radius: 12px;
-    background: #fafafa;
-}
-
-.bulk-spec-upload label {
-    font-weight: 600;
-}
-
-.bulk-spec-upload input[type="file"] {
-    flex: 1 1 280px;
-    min-width: 0;
-}
-
-#bulkMatchStatus {
-    flex-basis: 100%;
-    color: #444;
-    font-size: 0.9rem;
-    white-space: pre-line;
-}
-
-.bulk-spec-upload {
     box-sizing: border-box;
     display: block;
-    width: min(100%, 620px);
-    padding: 12px;
+    width: min(100%, 780px);
+    padding: 12px 14px;
 }
 
 .bulk-spec-upload label {
@@ -706,21 +678,26 @@ button:hover,
 }
 
 #bulkSpecFiles {
+    box-sizing: border-box;
     display: inline-block;
-    width: min(100%, 360px);
+    width: min(100%, 450px);
     vertical-align: middle;
 }
 
 #bulkMatchButton {
+    display: inline-block;
     margin-left: 8px;
     vertical-align: middle;
 }
 
 #bulkMatchStatus {
+    box-sizing: border-box;
     display: block;
-    max-width: 600px;
-    margin-top: 8px;
+    width: 100%;
+    max-width: 100%;
+    margin-top: 10px;
     line-height: 1.4;
+    white-space: normal;
     overflow-wrap: anywhere;
 }
 
