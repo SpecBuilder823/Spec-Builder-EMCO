@@ -733,3 +733,12 @@ button.upload-spec-button:active,
     border-color: #b42318 !important;
     color: #fff !important;
 }
+
+.product-section button.upload-spec-button {
+    color: #111 !important;
+}
+
+.product-section button.upload-spec-button:hover,
+.product-section button.upload-spec-button:active {
+    color: #fff !important;
+}
