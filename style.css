@@ -713,13 +713,23 @@ button:hover,
 }
 
 #bulkMatchButton,
-.upload-spec-button {
-    color: #111;
+button.upload-spec-button,
+.section-item button:first-of-type {
+    color: #111 !important;
 }
 
 #bulkMatchButton:hover,
 #bulkMatchButton:active,
-.upload-spec-button:hover,
-.upload-spec-button:active {
-    color: #fff;
+button.upload-spec-button:hover,
+button.upload-spec-button:active,
+.section-item button:first-of-type:hover,
+.section-item button:first-of-type:active {
+    color: #fff !important;
+}
+
+.section-item button:last-of-type:hover,
+.section-item button:last-of-type:active {
+    background-color: #b42318 !important;
+    border-color: #b42318 !important;
+    color: #fff !important;
 }
