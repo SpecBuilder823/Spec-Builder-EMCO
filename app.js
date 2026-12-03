@@ -87,14 +87,18 @@ groupedRows.forEach(row => {
 
 });
 
-        extractSections(
-            groupedRows
-        );
+                const emcoItemQuote = extractEmcoItemQuote(groupedRows);
+
+        if (emcoItemQuote) {
+            detectedSections = emcoItemQuote.sections;
+            products = emcoItemQuote.products;
+        } else {
+            extractSections(groupedRows);
+            products = extractProductsFromQuote(groupedRows);
+        }
 
         renderSections();
-
-       products = extractProductsFromQuote(groupedRows);
-renderProducts();
+        renderProducts();
 
         console.clear();
 
@@ -1106,6 +1110,180 @@ function extractProductsFromQuote(rows) {
 /* =====================================================
    UPDATE DROPDOWN
 ===================================================== */
+
+function findEmcoItemQuoteLayout(rows) {
+    for (const row of rows) {
+        const parts = row.parts || [];
+        const findPart = expression =>
+            parts.find(part => expression.test(part.text.trim()));
+
+        const item = findPart(/^ITEM$/i);
+        const quantity = findPart(/^QTY$/i);
+        const part = findPart(/^PART$/i) || findPart(/^PART\s+NUMBER$/i);
+        const description = findPart(/^DESCRIPTION$/i);
+        const price = findPart(/^PRICE\s*\/\s*UNIT$/i) || findPart(/^PRICE$/i);
+        const total = findPart(/^TOTAL$/i);
+
+        if (item && quantity && part && description && price && total) {
+            return {
+                itemX: item.x,
+                quantityX: quantity.x,
+                partNumberX: part.x,
+                descriptionX: description.x,
+                priceX: price.x,
+                totalX: total.x
+            };
+        }
+    }
+
+    return null;
+}
+
+function isEmcoItemQuoteSectionCode(text) {
+    const value = normalizeQuoteText(text).toUpperCase();
+
+    return /^(?:[A-Z]{1,6}(?:-[A-Z0-9]+)+(?:\/[A-Z0-9]+)?|[A-Z]{2,8})$/.test(value);
+}
+
+function getEmcoItemQuoteRow(row, layout) {
+    const parts = (row.parts || []).slice().sort((a, b) => a.x - b.x);
+    const quantityParts = [];
+    const skuParts = [];
+    const descriptionParts = [];
+
+    parts.forEach(part => {
+        if (
+            part.x >= layout.quantityX - 3 &&
+            part.x < layout.partNumberX - 3
+        ) {
+            quantityParts.push(part.text);
+        } else if (
+            part.x >= layout.partNumberX - 3 &&
+            part.x < layout.descriptionX - 3
+        ) {
+            skuParts.push(part.text);
+        } else if (
+            part.x >= layout.descriptionX - 3 &&
+            part.x < layout.priceX - 3
+        ) {
+            descriptionParts.push(part.text);
+        }
+    });
+
+    const priceExists = parts.some(part =>
+        part.x >= layout.priceX - 3 &&
+        part.x < layout.totalX - 3 &&
+        /\$?\d[\d,]*\.\d{2}/.test(part.text)
+    );
+
+    const quantity = normalizeQuoteText(quantityParts.join(" "));
+    const description = normalizeQuoteText(descriptionParts.join(" "));
+
+    return {
+        quantity,
+        sku: normalizeQuoteText(skuParts.join(" ")),
+        description,
+        isProductRow:
+            /^\d{1,3}$/.test(quantity) &&
+            /[A-Za-z]{2,}/.test(description) &&
+            priceExists
+    };
+}
+
+function extractEmcoItemQuote(rows) {
+    const layout = findEmcoItemQuoteLayout(rows);
+    if (!layout) return null;
+
+    const sections = [];
+    const extractedProducts = [];
+    let activeSection = "";
+    let activeProduct = null;
+    let currentPage = 0;
+
+    for (const row of rows) {
+        const text = normalizeQuoteText(row.text);
+
+        if (!text || row.page === 1) continue;
+
+        if (row.page !== currentPage) {
+            currentPage = row.page;
+            activeProduct = null;
+        }
+
+        if (isEmcoItemQuoteSectionCode(text)) {
+            activeSection = text;
+
+            if (!sections.some(section => section.title === text)) {
+                sections.push({ title: text });
+            }
+
+            activeProduct = null;
+            continue;
+        }
+
+        const cells = getEmcoItemQuoteRow(row, layout);
+
+        if (cells.isProductRow) {
+            const description = cells.description;
+            const brandMatch = findQuoteBrand(description);
+            const model = findQuoteModel(description);
+            const section = activeSection || "Section not identified";
+            const identity = model
+                ? `MODEL:${model.toUpperCase()}`
+                : `DESCRIPTION:${description.toUpperCase()}`;
+
+            const duplicate = extractedProducts.some(product =>
+                product.section === section &&
+                product.identity === identity
+            );
+
+            if (duplicate) {
+                activeProduct = null;
+                continue;
+            }
+
+            activeProduct = {
+                section,
+                brand: brandMatch
+                    ? brandMatch.name
+                    : "Brand not identified",
+                model: model || "Model not identified",
+                modelNumber: model,
+                sku: cells.sku,
+                description,
+                page: row.page,
+                lastY: row.y,
+                identity,
+                reviewRequired: !brandMatch || !model
+            };
+
+            extractedProducts.push(activeProduct);
+            continue;
+        }
+
+        const isInstructionOrTotal =
+            /^(SPECIFY\b|ALTERNATE\b|TOTAL\b|GRAND TOTAL\b|ALL TAXES\b)/i.test(text);
+
+        const continuation = cells.description;
+        const canContinueDescription =
+            activeProduct &&
+            activeProduct.page === row.page &&
+            Math.abs(row.y - activeProduct.lastY) <= 20 &&
+            continuation &&
+            !isInstructionOrTotal;
+
+        if (canContinueDescription) {
+            activeProduct.description = normalizeQuoteText(
+                `${activeProduct.description} ${continuation}`
+            );
+            activeProduct.lastY = row.y;
+        } else if (isInstructionOrTotal || !continuation) {
+            activeProduct = null;
+        }
+    }
+
+    return { sections, products: extractedProducts };
+}
 
 function updateSectionDropdown() {
 
