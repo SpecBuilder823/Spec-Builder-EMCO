@@ -154,8 +154,10 @@ if (extractedProjectName) {
         const groupedRows =
             buildRowLines(rows);
 
-       const preparedByName = extractPreparedBy(groupedRows);
-
+       const preparedByName =
+    extractEmcoContactName(groupedRows) ||
+    extractPreparedBy(groupedRows);
+       
 if (preparedByName) {
     const preparedByInput = document.getElementById("preparedBy");
 
@@ -1274,6 +1276,56 @@ function getEmcoNameQuoteSectionTitle(text) {
     const match = value.match(/^\*{3}\s*(.*?)\s*\*{3}$/);
 
     return match ? normalizeQuoteText(match[1]) : "";
+}
+
+function extractEmcoContactName(rows) {
+    const firstPageRows = rows.filter(row =>
+        row.page === 1 && row.text
+    );
+
+    const contactRow = firstPageRows.find(row =>
+        (row.parts || []).some(part =>
+            /^contact\s*:?$/i.test(part.text.trim())
+        )
+    );
+
+    if (!contactRow) return "";
+
+    const contactPart = contactRow.parts.find(part =>
+        /^contact\s*:?$/i.test(part.text.trim())
+    );
+
+    const namePattern =
+        /^[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ'.-]*(?:\s+[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ'.-]*){1,3}$/;
+
+    const nearbyRows = firstPageRows
+        .filter(row =>
+            row !== contactRow &&
+            Math.abs(row.y - contactRow.y) <= 30
+        )
+        .sort((a, b) =>
+            Math.abs(a.y - contactRow.y) -
+            Math.abs(b.y - contactRow.y)
+        );
+
+    for (const row of nearbyRows) {
+        const candidate = normalizeQuoteText(
+            (row.parts || [])
+                .filter(part =>
+                    part.x >= contactPart.x - 30 &&
+                    part.x < contactPart.x + 75
+                )
+                .map(part => part.text.trim())
+                .filter(Boolean)
+                .join(" ")
+        );
+
+        if (namePattern.test(candidate)) {
+            return candidate;
+        }
+    }
+
+    return "";
 }
 
 function extractEmcoNameQuote(rows) {
