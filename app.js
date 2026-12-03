@@ -796,23 +796,21 @@ function matchBulkSpecSheets() {
 let matches = exactMatches;
 
 if (matches.length === 0) {
-    const originalFileName = normalizeSpecMatchValue(file.name);
-    const fileFamily = getKohlerModelFamily(file.name);
+           if (matches.length === 1) {
+            const product = matches[0];
 
-    if (originalFileName.includes("KOHLER") && fileFamily) {
-        matches = products.filter(product => {
-            const productModels = [
-                product.sku,
-                product.modelNumber,
-                product.model
-            ];
+            if (!Array.isArray(product.specFiles)) {
+                product.specFiles = [];
+            }
 
-            return productModels.some(
-                model => getKohlerModelFamily(model) === fileFamily
-            );
-        });
+            product.specFiles.push(file);
+            matchedCount++;
+        } else if (matches.length > 1) {
+            ambiguous.push(file.name);
+        } else {
+            unmatched.push(file.name);
+        }
     }
-}
 
     renderProducts();
 
