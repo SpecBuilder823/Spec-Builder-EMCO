@@ -1234,6 +1234,41 @@ function isEmcoItemQuoteSectionCode(text) {
     return /^(?:[A-Z]{1,6}(?:-[A-Z0-9]+)+(?:\/[A-Z0-9]+)?|[A-Z]{2,8})$/.test(value);
 }
 
+function findEmcoNameQuoteLayout(rows) {
+    for (const row of rows) {
+        const parts = row.parts || [];
+
+        const itemNumber = parts.find(part =>
+            /^ITEM(?:\s+NUMBER)?$/i.test(part.text.trim())
+        );
+
+        const name = parts.find(part =>
+            /^NAME$/i.test(part.text.trim())
+        );
+
+        const quantity = parts.find(part =>
+            /^QUANTITY$/i.test(part.text.trim())
+        );
+
+        if (itemNumber && name && quantity) {
+            return {
+                itemNumberX: itemNumber.x,
+                nameX: name.x,
+                quantityX: quantity.x
+            };
+        }
+    }
+
+    return null;
+}
+
+function getEmcoNameQuoteSectionTitle(text) {
+    const value = normalizeQuoteText(text);
+    const match = value.match(/^\*{3}\s*(.*?)\s*\*{3}$/);
+
+    return match ? normalizeQuoteText(match[1]) : "";
+}
+
 function getEmcoItemQuoteRow(row, layout) {
     const parts = (row.parts || []).slice().sort((a, b) => a.x - b.x);
     const quantityParts = [];
