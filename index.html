@@ -72,39 +72,40 @@
 
 <!-- UPLOAD AND PROJECT INFORMATION-->
 
-   <section class="card quote-project-card">
+  <section class="card quote-project-card">
 
-    <div class="quote-upload-panel">
-        <h3>Upload Quote</h3>
+    <h3>Upload Quote &amp; Project Information</h3>
 
-        <div class="upload-area">
-            <input type="file" id="pdfFile" accept=".pdf">
+    <div class="quote-project-content">
 
-            <button
-                class="btn"
-                type="button"
-                onclick="readQuote()">
-                Read Quote
-            </button>
-        </div>
-    </div>
+        <div class="quote-upload-panel">
+            <div class="upload-area">
+                <input type="file" id="pdfFile" accept=".pdf">
 
-    <div class="project-info-panel">
-        <h3>Project Information</h3>
-
-        <div class="project-fields">
-            <div class="project-name-field">
-                <label for="projectName">Project Name</label>
-                <input id="projectName" placeholder="Project Name">
-            </div>
-
-            <div>
-                <label for="preparedBy">Prepared By</label>
-                <input id="preparedBy" placeholder="Prepared By">
+                <button
+                    class="btn"
+                    type="button"
+                    onclick="readQuote()">
+                    Read Quote
+                </button>
             </div>
         </div>
-    </div>
 
+        <div class="project-info-panel">
+            <div class="project-fields">
+                <div>
+                    <label for="projectName">Project Name</label>
+                    <input id="projectName" placeholder="Project Name">
+                </div>
+
+                <div>
+                    <label for="preparedBy">Prepared By</label>
+                    <input id="preparedBy" placeholder="Prepared By">
+                </div>
+            </div>
+        </div>
+
+    </div>
 </section>
 
     <!-- DETECTED SECTIONS -->
