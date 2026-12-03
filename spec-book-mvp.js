@@ -313,6 +313,18 @@ if (!logoPng) {
 const logoImage = await book.embedPng(
     new Uint8Array(await logoPng.arrayBuffer())
 );
+        
+const emcoLogoResponse = await fetch(
+    new URL("Emco-Corporation-1440x283.png", window.location.href)
+);
+
+if (!emcoLogoResponse.ok) {
+    throw new Error("The EMCO logo could not be loaded.");
+}
+
+const emcoLogoImage = await book.embedPng(
+    new Uint8Array(await emcoLogoResponse.arrayBuffer())
+);
 
         function drawCenteredText(page, text, y, size, font, color) {
             const textWidth = font.widthOfTextAtSize(text, size);
