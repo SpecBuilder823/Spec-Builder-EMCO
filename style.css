@@ -711,3 +711,15 @@ button:hover,
         margin: 8px 0 0;
     }
 }
+
+#bulkMatchButton,
+.upload-spec-button {
+    color: #111;
+}
+
+#bulkMatchButton:hover,
+#bulkMatchButton:active,
+.upload-spec-button:hover,
+.upload-spec-button:active {
+    color: #fff;
+}
