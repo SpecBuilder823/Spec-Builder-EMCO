@@ -1394,7 +1394,7 @@ function findEmcoOrderConfirmationLayout(rows) {
 
     const hasResponsible = rows.some(row =>
         (row.parts || []).some(part =>
-            /\bRESPONSIBLE\b/i.test(part.text)
+            /\bresponsible\b/i.test(part.text)
         )
     );
 
@@ -1402,8 +1402,12 @@ function findEmcoOrderConfirmationLayout(rows) {
         return null;
     }
 
-    for (const row of rows) {
-        const parts = row.parts || [];
+    for (let index = 0; index < rows.length; index++) {
+        const parts = rows[index].parts || [];
+
+        const line = parts.find(part =>
+            /^LINE$/i.test(part.text.trim())
+        );
 
         const itemNumber = parts.find(part =>
             /^ITEM(?:\s+NUMBER)?$/i.test(part.text.trim())
@@ -1417,11 +1421,13 @@ function findEmcoOrderConfirmationLayout(rows) {
             /^QUANTITY$/i.test(part.text.trim())
         );
 
-        if (itemNumber && name && quantity) {
+        if (line && itemNumber && name && quantity) {
             return {
+                lineX: line.x,
                 itemNumberX: itemNumber.x,
                 nameX: name.x,
-                quantityX: quantity.x
+                quantityX: quantity.x,
+                headerIndex: index
             };
         }
     }
@@ -1436,7 +1442,20 @@ function extractEmcoOrderConfirmation(rows) {
 
     const extractedProducts = [];
 
-    for (const row of rows) {
+    for (
+    let index = layout.headerIndex + 1;
+    index < rows.length;
+    index++
+) {
+    const row = rows[index];
+
+    const linePart = (row.parts || []).find(part =>
+        part.x >= layout.lineX - 3 &&
+        part.x < layout.itemNumberX - 3 &&
+        /^\d{1,3}$/.test(part.text.trim())
+    );
+
+    if (!linePart) continue;
         const skuPart = (row.parts || []).find(part =>
             part.x >= layout.itemNumberX - 3 &&
             part.x < layout.nameX - 3 &&
