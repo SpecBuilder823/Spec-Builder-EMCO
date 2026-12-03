@@ -99,6 +99,7 @@ function renderProducts() {
 
             const uploadButton = document.createElement("button");
             uploadButton.type = "button";
+            uploadButton.className = "upload-spec-button";
             uploadButton.textContent = files.length
                 ? "Change PDF(s)"
                 : "Upload PDF(s)";
