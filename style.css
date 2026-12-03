@@ -664,3 +664,31 @@ button:hover,
         grid-template-columns: 1fr;
     }
 }
+
+.bulk-spec-upload {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin: 18px 0 24px;
+    padding: 16px;
+    border: 1px solid #e2e2e2;
+    border-radius: 12px;
+    background: #fafafa;
+}
+
+.bulk-spec-upload label {
+    font-weight: 600;
+}
+
+.bulk-spec-upload input[type="file"] {
+    flex: 1 1 280px;
+    min-width: 0;
+}
+
+#bulkMatchStatus {
+    flex-basis: 100%;
+    color: #444;
+    font-size: 0.9rem;
+    white-space: pre-line;
+}
