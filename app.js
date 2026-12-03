@@ -738,6 +738,29 @@ function normalizeSpecMatchValue(value) {
         .replace(/[^A-Z0-9]/g, "");
 }
 
+function getSpecMatchAliases(value) {
+    const original = String(value || "")
+        .replace(/\.[^.]+$/, "")
+        .toUpperCase();
+
+    const withoutFinish = original.replace(
+        /-(?:CP|NA|BN|SN|BL|2MB|2BZ)$/i,
+        ""
+    );
+
+    return [...new Set([original, withoutFinish]
+        .map(normalizeSpecMatchValue)
+        .filter(key => key.length >= 5 && /\d/.test(key))
+    )];
+}
+
+function getKohlerModelFamily(value) {
+    const normalized = normalizeSpecMatchValue(value);
+    const match = normalized.match(/^K\d{3,}/);
+
+    return match ? match[0] : "";
+}
+
 function matchBulkSpecSheets() {
     const fileInput = document.getElementById("bulkSpecFiles");
     const status = document.getElementById("bulkMatchStatus");
