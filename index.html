@@ -70,78 +70,42 @@
 
 <main class="container">
 
-<!-- UPLOAD -->
+<!-- UPLOAD AND PROJECT INFORMATION-->
 
-    <section class="card">
+   <section class="card quote-project-card">
 
-        <h3>
-
-            Upload Quote
-
-        </h3>
+    <div class="quote-upload-panel">
+        <h3>Upload Quote</h3>
 
         <div class="upload-area">
-
-            <input
-                type="file"
-                id="pdfFile"
-                accept=".pdf">
+            <input type="file" id="pdfFile" accept=".pdf">
 
             <button
                 class="btn"
+                type="button"
                 onclick="readQuote()">
-
                 Read Quote
-
             </button>
-
         </div>
+    </div>
 
-    </section>
+    <div class="project-info-panel">
+        <h3>Project Information</h3>
 
-    <!-- PROJECT -->
-
-    <section class="card">
-
-        <h3>
-
-            Project Information
-
-        </h3>
-
-        <div class="grid-2">
-
-            <div>
-
-                <label>
-
-                    Project Name
-
-                </label>
-
-                <input
-                    id="projectName"
-                    placeholder="Project Name">
-
+        <div class="project-fields">
+            <div class="project-name-field">
+                <label for="projectName">Project Name</label>
+                <input id="projectName" placeholder="Project Name">
             </div>
 
             <div>
-
-                <label>
-
-                    Prepared By
-
-                </label>
-
-                <input
-                    id="preparedBy"
-                    placeholder="Prepared By">
-
+                <label for="preparedBy">Prepared By</label>
+                <input id="preparedBy" placeholder="Prepared By">
             </div>
-
         </div>
+    </div>
 
-    </section>
+</section>
 
     <!-- DETECTED SECTIONS -->
     
