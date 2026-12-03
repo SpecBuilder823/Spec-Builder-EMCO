@@ -1273,7 +1273,7 @@ function findEmcoNameQuoteLayout(rows) {
 
 function getEmcoNameQuoteSectionTitle(text) {
     const value = normalizeQuoteText(text);
-    const match = value.match(/^\*{3}\s*(.*?)\s*\*{3}$/);
+    const match = value.match(/^\*{3,}\s*(.*?)\s*\*{3,}$/);
 
     return match ? normalizeQuoteText(match[1]) : "";
 }
@@ -1355,7 +1355,7 @@ function extractEmcoNameQuote(rows) {
         const skuPart = (row.parts || []).find(part =>
             part.x >= layout.itemNumberX - 3 &&
             part.x < layout.nameX - 3 &&
-            /^\d{5,10}$/.test(part.text.trim())
+            /^(?:\d{5,10}|ZX1)$/i.test(part.text.trim())
         );
 
         if (!skuPart) continue;
