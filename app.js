@@ -204,10 +204,16 @@ if (extractedProjectName) {
         const groupedRows =
             buildRowLines(rows);
 
-      const preparedByName =
-    extractEmcoResponsibleName(groupedRows) ||
-    extractEmcoContactName(groupedRows) ||
-    extractPreparedBy(groupedRows);
+   const isEmcoItemQuote =
+    Boolean(findEmcoItemQuoteLayout(groupedRows));
+
+const preparedByName = isEmcoItemQuote
+    ? extractPreparedBy(groupedRows) ||
+      extractEmcoContactName(groupedRows) ||
+      extractEmcoResponsibleName(groupedRows)
+    : extractEmcoResponsibleName(groupedRows) ||
+      extractEmcoContactName(groupedRows) ||
+      extractPreparedBy(groupedRows);
        
 if (preparedByName) {
     const preparedByInput = document.getElementById("preparedBy");
