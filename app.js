@@ -731,6 +731,89 @@ function deleteSection(index) {
    RENDER PRODUCTS
 ===================================================== */
 
+function normalizeSpecMatchValue(value) {
+    return String(value || "")
+        .replace(/\.[^.]+$/, "")
+        .toUpperCase()
+        .replace(/[^A-Z0-9]/g, "");
+}
+
+function matchBulkSpecSheets() {
+    const fileInput = document.getElementById("bulkSpecFiles");
+    const status = document.getElementById("bulkMatchStatus");
+    const files = Array.from(fileInput?.files || []);
+
+    if (!products.length) {
+        status.textContent = "Read a quote before matching PDFs.";
+        return;
+    }
+
+    if (!files.length) {
+        status.textContent = "Select one or more PDF files first.";
+        return;
+    }
+
+    let matchedCount = 0;
+    const unmatched = [];
+    const ambiguous = [];
+
+    for (const file of files) {
+        const fileName = normalizeSpecMatchValue(file.name);
+
+        const matches = products.filter(product => {
+            const keys = [
+                product.sku,
+                product.modelNumber,
+                product.model
+            ]
+                .map(normalizeSpecMatchValue)
+                .filter(key => key.length >= 5 && /\d/.test(key));
+
+            return keys.some(key => fileName.includes(key));
+        });
+
+        if (matches.length === 1) {
+            const product = matches[0];
+
+            if (!product.specFiles) {
+                product.specFiles = [];
+            }
+
+            const alreadyAdded = product.specFiles.some(existingFile =>
+                existingFile.name === file.name &&
+                existingFile.size === file.size
+            );
+
+            if (!alreadyAdded) {
+                product.specFiles.push(file);
+                matchedCount++;
+            }
+        } else if (matches.length > 1) {
+            ambiguous.push(file.name);
+        } else {
+            unmatched.push(file.name);
+        }
+    }
+
+    renderProducts();
+
+    const messages = [
+        `${matchedCount} PDF(s) matched automatically.`,
+        `${unmatched.length} unmatched.`,
+        `${ambiguous.length} need review.`
+    ];
+
+    if (unmatched.length) {
+        messages.push(`No match: ${unmatched.join(", ")}`);
+    }
+
+    if (ambiguous.length) {
+        messages.push(`Multiple possible matches: ${ambiguous.join(", ")}`);
+    }
+
+    status.textContent = messages.join("\n");
+}
+
 function renderProducts() {
     const container = document.getElementById("productsContainer");
 
@@ -1893,6 +1976,9 @@ function addProduct() {
 document
     .getElementById("pdfFile")
     ?.addEventListener("change", fillProjectNameFromSelectedFile);
+document
+    .getElementById("bulkMatchButton")
+    ?.addEventListener("click", matchBulkSpecSheets);
 
 renderSections();
 renderProducts();
