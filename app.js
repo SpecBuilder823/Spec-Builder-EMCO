@@ -855,25 +855,7 @@ function matchBulkSpecSheets() {
 
     status.textContent = messages.join("\n");
 }
-    renderProducts();
-
-    const messages = [
-        `${matchedCount} PDF(s) matched automatically.`,
-        `${unmatched.length} unmatched.`,
-        `${ambiguous.length} need review.`
-    ];
-
-    if (unmatched.length) {
-        messages.push(`No match: ${unmatched.join(", ")}`);
-    }
-
-    if (ambiguous.length) {
-        messages.push(`Multiple possible matches: ${ambiguous.join(", ")}`);
-    }
-
-    status.textContent = messages.join("\n");
-}
-
+   
 function renderProducts() {
     const container = document.getElementById("productsContainer");
 
