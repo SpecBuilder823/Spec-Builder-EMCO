@@ -746,3 +746,10 @@ button.upload-spec-button:active,
     border-color: #444 !important;
     color: #fff !important;
 }
+
+.product-section .product-table button.delete-product-button:hover,
+.product-section .product-table button.delete-product-button:active {
+    background-color: #b42318 !important;
+    border-color: #b42318 !important;
+    color: #fff !important;
+}
