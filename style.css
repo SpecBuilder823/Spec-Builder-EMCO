@@ -640,3 +640,32 @@ button:hover,
         grid-template-columns: 1fr;
     }
 }
+
+.quote-project-card h3 {
+    font-size: 1.5rem;
+    line-height: 1.2;
+    margin: 0 0 24px;
+}
+
+.project-fields label {
+    display: block;
+    line-height: 1.2;
+    margin-bottom: 8px;
+}
+
+.project-fields input,
+.quote-project-card .upload-area input[type="file"] {
+    height: 50px;
+    box-sizing: border-box;
+}
+
+.quote-project-card .upload-area {
+    margin-top: 32px;
+    min-height: 50px;
+    align-items: center;
+}
+
+.quote-project-card .upload-area .btn {
+    height: 50px;
+    box-sizing: border-box;
+}
