@@ -783,40 +783,36 @@ function matchBulkSpecSheets() {
     for (const file of files) {
         const fileName = normalizeSpecMatchValue(file.name);
 
-        const matches = products.filter(product => {
-            const keys = [
+        const exactMatches = products.filter(product => {
+    const keys = [
+        product.sku,
+        product.modelNumber,
+        product.model
+    ].flatMap(getSpecMatchAliases);
+
+    return keys.some(key => fileName.includes(key));
+});
+
+let matches = exactMatches;
+
+if (matches.length === 0) {
+    const originalFileName = normalizeSpecMatchValue(file.name);
+    const fileFamily = getKohlerModelFamily(file.name);
+
+    if (originalFileName.includes("KOHLER") && fileFamily) {
+        matches = products.filter(product => {
+            const productModels = [
                 product.sku,
                 product.modelNumber,
                 product.model
-            ]
-                .map(normalizeSpecMatchValue)
-                .filter(key => key.length >= 5 && /\d/.test(key));
+            ];
 
-            return keys.some(key => fileName.includes(key));
-        });
-
-        if (matches.length === 1) {
-            const product = matches[0];
-
-            if (!product.specFiles) {
-                product.specFiles = [];
-            }
-
-            const alreadyAdded = product.specFiles.some(existingFile =>
-                existingFile.name === file.name &&
-                existingFile.size === file.size
+            return productModels.some(
+                model => getKohlerModelFamily(model) === fileFamily
             );
-
-            if (!alreadyAdded) {
-                product.specFiles.push(file);
-                matchedCount++;
-            }
-        } else if (matches.length > 1) {
-            ambiguous.push(file.name);
-        } else {
-            unmatched.push(file.name);
-        }
+        });
     }
+}
 
     renderProducts();
 
