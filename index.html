@@ -154,6 +154,29 @@
 <div id="specProgress" class="spec-progress"></div>
                   </div>
 
+<div class="bulk-spec-upload">
+    <label for="bulkSpecFiles">
+        Upload multiple spec PDFs to match by SKU or model
+    </label>
+
+    <input
+        type="file"
+        id="bulkSpecFiles"
+        accept=".pdf,application/pdf"
+        multiple>
+
+    <button
+        type="button"
+        id="bulkMatchButton"
+        class="btn-outline">
+        Match PDFs
+    </button>
+
+    <div
+        id="bulkMatchStatus"
+        aria-live="polite">
+    </div>
+</div>
         <div id="productsContainer">
 
             <div class="empty-state">
