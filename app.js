@@ -53,6 +53,52 @@ function extractProjectNameFromFileName(fileName) {
     return match ? match[1].trim() : "";
 }
 
+function extractPreparedBy(rows) {
+    const firstPageRows = rows.filter(row =>
+        row.page === 1 && row.text
+    );
+
+    // EMCO quote format: name appears after "Contact:"
+    for (const row of firstPageRows) {
+        const contactMatch = row.text.match(
+            /\bContact\s*:?\s*(.+?)(?:\s+Sales Contact\s*:?.*)?$/i
+        );
+
+        if (contactMatch?.[1]) {
+            return contactMatch[1].trim();
+        }
+    }
+
+    // Other quote format: name is the first line in the upper-right header
+    const pageParts = firstPageRows.flatMap(row => row.parts || []);
+    const maxX = Math.max(...pageParts.map(part => part.x), 0);
+
+    const yValues = firstPageRows.map(row => row.y);
+    const minY = Math.min(...yValues);
+    const maxY = Math.max(...yValues);
+    const topAreaLimit = minY + (maxY - minY) * 0.65;
+
+    const upperRightRows = firstPageRows
+        .filter(row =>
+            row.y >= topAreaLimit &&
+            (row.parts?.[0]?.x || 0) > maxX * 0.58
+        )
+        .sort((a, b) => b.y - a.y);
+
+    for (const row of upperRightRows) {
+        const candidate = row.text.trim();
+
+        const looksLikeName =
+            /^[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ'.-]*(?:\s+[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ'.-]*){1,3}$/.test(candidate);
+
+        if (looksLikeName) {
+            return candidate;
+        }
+    }
+
+    return "";
+}
+
 async function readQuote() {
 
     const file =
@@ -107,6 +153,16 @@ if (extractedProjectName) {
 
         const groupedRows =
             buildRowLines(rows);
+
+       const preparedByName = extractPreparedBy(groupedRows);
+
+if (preparedByName) {
+    const preparedByInput = document.getElementById("preparedBy");
+
+    if (preparedByInput) {
+        preparedByInput.value = preparedByName;
+    }
+}
        
        console.clear();
 
