@@ -66,6 +66,7 @@ function renderProducts() {
         table.innerHTML = `
             <thead>
                 <tr>
+                    <th>SKU</th>
                     <th>Brand</th>
                     <th>Model Number</th>
                     <th>Description</th>
@@ -81,6 +82,9 @@ function renderProducts() {
             const row = document.createElement("tr");
             const files = product.specFiles || [];
 
+            const skuCell = document.createElement("td");
+            skuCell.textContent = product.sku || "";
+            
             const brandCell = document.createElement("td");
             brandCell.textContent = product.brand || "Brand not identified";
 
@@ -126,6 +130,7 @@ function renderProducts() {
 
             actionsCell.append(uploadButton, deleteButton, fileInput);
             row.append(
+                skuCell,
                 brandCell,
                 modelCell,
                 descriptionCell,
