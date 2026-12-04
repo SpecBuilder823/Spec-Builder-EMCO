@@ -286,6 +286,17 @@ async function generateSpecificationBook() {
             document.getElementById("projectName")?.value.trim() || "Project";
         const preparedBy =
             document.getElementById("preparedBy")?.value.trim() || "";
+        const preparedByEmail =
+    document.getElementById("preparedByEmail")?.value.trim() || "";
+
+const quoteNumber =
+    document.getElementById("quoteNumber")?.value.trim() || "";
+
+const generatedDate = new Date().toLocaleDateString("en-US", {
+    month: "2-digit",
+    day: "2-digit",
+    year: "numeric"
+});
 
        const logoResponse = await fetch(
     new URL("TheEnsuiteLogo_BlackOnWhite (1).png", window.location.href)
@@ -437,15 +448,93 @@ drawCenteredText(
 );
 
 if (preparedBy) {
-    drawCenteredText(
-        cover,
-        preparedBy,
-        192,
-        17,
-        regularFont,
-        black
-    );
+   const coverDetails = [];
+
+if (quoteNumber) {
+    coverDetails.push({ label: "Quote Number", value: quoteNumber });
 }
+
+[
+    {
+        checkbox: "includePlumbingContractor",
+        input: "plumbingContractor",
+        label: "Plumbing Contractor"
+    },
+    {
+        checkbox: "includeBuilder",
+        input: "builder",
+        label: "Builder"
+    },
+    {
+        checkbox: "includeDesigner",
+        input: "designer",
+        label: "Designer"
+    }
+].forEach(field => {
+    const includeField =
+        document.getElementById(field.checkbox)?.checked || false;
+    const value = document.getElementById(field.input)?.value.trim() || "";
+
+    if (includeField && value) {
+        coverDetails.push({ label: field.label, value });
+    }
+});
+
+coverDetails.push({ label: "Submittal Date", value: generatedDate });
+
+if (preparedBy || preparedByEmail) {
+    coverDetails.push({
+        label: "Prepared By",
+        value: preparedBy,
+        email: preparedByEmail
+    });
+}
+
+let detailY = 350;
+
+coverDetails.forEach(detail => {
+    cover.drawText(detail.label, {
+        x: 56,
+        y: detailY,
+        size: 11,
+        font: boldFont,
+        color: black
+    });
+
+    if (detail.value) {
+        cover.drawText(detail.value, {
+            x: 245,
+            y: detailY,
+            size: 12,
+            font: regularFont,
+            color: black,
+            maxWidth: 290
+        });
+    }
+
+    if (detail.email) {
+        cover.drawText(detail.email, {
+            x: 245,
+            y: detailY - 14,
+            size: 10,
+            font: regularFont,
+            color: black,
+            maxWidth: 290
+        });
+    }
+
+    const rowHeight = detail.email ? 38 : 27;
+
+    cover.drawRectangle({
+        x: 56,
+        y: detailY - rowHeight + 8,
+        width: pageWidth - 112,
+        height: 0.6,
+        color: rgb(0.82, 0.82, 0.82)
+    });
+
+    detailY -= rowHeight;
+});
 
 drawLogo(cover);
 drawEmcoLogo(cover);
