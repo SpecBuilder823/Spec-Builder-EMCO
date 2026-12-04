@@ -892,3 +892,47 @@ button.upload-spec-button:active,
 .header-title p {
     font-size: 13px;
 }
+
+.cover-fields-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px 20px;
+}
+
+.cover-field {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.cover-field > label {
+    margin-bottom: 0;
+}
+
+.cover-field > input {
+    box-sizing: border-box;
+    width: 100%;
+}
+
+.cover-field .cover-toggle {
+    display: flex;
+    min-height: 20px;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 0;
+    cursor: pointer;
+}
+
+.cover-toggle input[type="checkbox"] {
+    width: auto;
+    margin: 0;
+    padding: 0;
+    accent-color: #111111;
+}
+
+@media (max-width: 900px) {
+    .cover-fields-grid {
+        grid-template-columns: 1fr;
+    }
+}
