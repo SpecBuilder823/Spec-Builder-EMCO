@@ -1598,7 +1598,7 @@ function extractEmcoOrderConfirmation(rows) {
         const skuPart = (row.parts || []).find(part =>
             part.x >= layout.itemNumberX - 3 &&
             part.x < layout.nameX - 3 &&
-            /^(?:\d{5,10}|X[A-Z0-9-]+)$/i.test(part.text.trim())
+            /^(?:\d{7}|X[A-Z0-9-]+)$/i.test(part.text.trim())
         );
 
         if (!skuPart) continue;
