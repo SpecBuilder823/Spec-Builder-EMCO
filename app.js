@@ -1724,9 +1724,11 @@ const fallbackSection = hasSectionMarkers
         const brandMatch = findQuoteBrand(name);
         const model = findQuoteModel(name);
         const section = activeSection || fallbackSection;
-        const identity = model
-            ? `MODEL:${model.toUpperCase()}`
-            : `SKU:${skuPart.text.trim()}`;
+        const itemNumber = skuPart.text.trim().toUpperCase();
+
+const identity = itemNumber === "ZX1"
+    ? `DESCRIPTION:${name.toUpperCase()}`
+    : `SKU:${itemNumber}`;
 
         const duplicate = extractedProducts.some(product =>
             product.section === section &&
