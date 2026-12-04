@@ -794,38 +794,71 @@ button.upload-spec-button:active,
     }
 }
 
+.header {
+    background-color: #111 !important;
+    color: #fff !important;
+    padding: 14px 32px !important;
+}
+
+.header .logo-container {
+    display: flex !important;
+    align-items: center !important;
+    gap: 28px !important;
+}
+
 .header-logos {
     display: flex;
     align-items: center;
-    gap: 20px;
+    gap: 16px;
+    flex: 0 0 auto;
 }
 
 .header-logo {
     display: block;
-    height: auto;
     object-fit: contain;
 }
 
-.header-logo-ensuite {
-    width: 190px;
-    max-height: 52px;
-}
-
 .header-logo-emco {
-    width: 130px;
-    max-height: 48px;
+    width: 145px !important;
+    height: 34px !important;
 }
 
-@media (max-width: 600px) {
-    .header-logos {
-        gap: 12px;
+.header-logo-ensuite {
+    width: 165px !important;
+    height: 42px !important;
+}
+
+.header-logo-divider {
+    width: 1px;
+    height: 30px;
+    background-color: rgba(255, 255, 255, 0.5);
+}
+
+.header-title h1,
+.header-title p {
+    color: #fff !important;
+    margin: 0;
+}
+
+.header-title p {
+    margin-top: 4px;
+}
+
+@media (max-width: 650px) {
+    .header {
+        padding: 12px 16px !important;
     }
 
-    .header-logo-ensuite {
-        width: 145px;
+    .header .logo-container {
+        flex-wrap: wrap;
+        gap: 14px !important;
     }
 
     .header-logo-emco {
-        width: 95px;
+        width: 110px !important;
+    }
+
+    .header-logo-ensuite {
+        width: 130px !important;
     }
 }
