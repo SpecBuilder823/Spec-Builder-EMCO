@@ -53,6 +53,45 @@ function extractProjectNameFromFileName(fileName) {
     return match ? match[1].trim() : "";
 }
 
+function extractQuoteCoverInfo(rows) {
+    const firstPageRows = rows.filter(row => row.page === 1 && row.text);
+    const allText = firstPageRows.map(row => row.text).join(" ");
+
+    const email =
+        allText.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i)?.[0] || "";
+
+    const quoteMatch = allText.match(
+        /\b(?:CUSTOMER\s+)?QUOTE(?:\s+(?:NO\.?|NUMBER))?\s*[-:#]?\s*(\d{4,})\b/i
+    );
+
+    const customerRow = firstPageRows.find(row =>
+        /\bCUSTOMER\s*:/i.test(row.text)
+    );
+
+    const customerMatch = customerRow?.text.match(
+        /\bCUSTOMER\s*:\s*(.+?)(?=\s+DATE\s*:|$)/i
+    );
+
+    return {
+        customer: customerMatch?.[1]?.trim() || "",
+        quoteNumber: quoteMatch?.[1] || "",
+        email
+    };
+}
+
+function fillQuoteCoverInputs(info) {
+    const quoteNumberInput = document.getElementById("quoteNumber");
+    const emailInput = document.getElementById("preparedByEmail");
+
+    if (quoteNumberInput) quoteNumberInput.value = info.quoteNumber;
+    if (emailInput) emailInput.value = info.email;
+
+    ["plumbingContractor", "builder", "designer"].forEach(id => {
+        const input = document.getElementById(id);
+        if (input) input.value = info.customer;
+    });
+}
+
 function extractPreparedBy(rows) {
     const firstPageRows = rows.filter(row =>
         row.page === 1 && row.text
@@ -203,6 +242,7 @@ if (extractedProjectName) {
 
         const groupedRows =
             buildRowLines(rows);
+       fillQuoteCoverInputs(extractQuoteCoverInfo(groupedRows));
 
    const isEmcoItemQuote =
     Boolean(findEmcoItemQuoteLayout(groupedRows));
