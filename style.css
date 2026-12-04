@@ -809,7 +809,7 @@ button.upload-spec-button:active,
 .header-logos {
     display: flex;
     align-items: center;
-    gap: 16px;
+    gap: 8px;
     flex: 0 0 auto;
 }
 
@@ -851,7 +851,7 @@ button.upload-spec-button:active,
 
     .header .logo-container {
         flex-wrap: wrap;
-        gap: 14px !important;
+        gap: 16px !important;
     }
 
     .header-logo-emco {
