@@ -827,8 +827,8 @@ button.upload-spec-button:active,
 }
 
 .header-logo-ensuite {
-    width: 180px !important;
-    height: 50px !important;
+    transform: scale(1.1);
+    transform-origin: center bottom;
 }
 
 .header-logo-divider {
