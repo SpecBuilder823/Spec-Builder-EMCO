@@ -1344,9 +1344,16 @@ function extractProductsFromQuote(rows) {
         }
 
         const cells = getQuoteProductCells(row, activeLayout);
-        const description = normalizeQuoteText(
-            cells.description || text
-        );
+       const rawDescription = normalizeQuoteText(
+    cells.description || text
+);
+
+const skuMatch = rawDescription.match(/^(\d{7})(?=\s|$)/);
+const sku = skuMatch ? skuMatch[1] : "";
+
+const description = sku
+    ? rawDescription.replace(/^\d{7}\s*/, "").trim()
+    : rawDescription;
 
         const brandMatch = findQuoteBrand(description);
 
@@ -1377,6 +1384,7 @@ function extractProductsFromQuote(rows) {
 
         const product = {
             section,
+            sku,
             brand,
             model: model || "Model not identified",
             modelNumber: model,
