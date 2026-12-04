@@ -1627,9 +1627,11 @@ function extractEmcoOrderConfirmation(rows) {
 
         const brandMatch = findQuoteBrand(name);
         const model = findQuoteModel(name);
-        const identity = model
-            ? `MODEL:${model.toUpperCase()}`
-            : `SKU:${skuPart.text.trim()}`;
+        const itemNumber = skuPart.text.trim().toUpperCase();
+
+const identity = itemNumber === "ZX1"
+    ? `DESCRIPTION:${name.toUpperCase()}`
+    : `SKU:${itemNumber}`;
 
         const duplicate = extractedProducts.some(product =>
             product.identity === identity
