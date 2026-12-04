@@ -812,7 +812,7 @@ button.upload-spec-button:active,
 .header-logos {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 14px;
     flex: 0 0 auto;
 }
 
