@@ -886,9 +886,9 @@ button.upload-spec-button:active,
     transform-origin: center;
 }
 .header-title h1 {
-    font-size: 26px;
+    font-size: 21px;
 }
 
 .header-title p {
-    font-size: 15px;
+    font-size: 13px;
 }
