@@ -764,3 +764,14 @@ button.upload-spec-button:active,
 .product-section .product-table button.delete-product-button {
     color: #b42318 !important;
 }
+
+.product-section .product-table th,
+.product-section .product-table td {
+    font-size: 0.92rem;
+    padding: 10px 12px;
+}
+
+.product-section .product-table button {
+    font-size: 0.85rem;
+    padding: 7px 10px;
+}
