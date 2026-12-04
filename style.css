@@ -809,7 +809,7 @@ button.upload-spec-button:active,
 .header-logos {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 4px;
     flex: 0 0 auto;
 }
 
@@ -825,12 +825,12 @@ button.upload-spec-button:active,
 
 .header-logo-ensuite {
     width: 165px !important;
-    height: 42px !important;
+    height: 54px !important;
 }
 
 .header-logo-divider {
     width: 1px;
-    height: 30px;
+    height: 34px;
     background-color: rgba(255, 255, 255, 0.5);
 }
 
@@ -851,7 +851,7 @@ button.upload-spec-button:active,
 
     .header .logo-container {
         flex-wrap: wrap;
-        gap: 16px !important;
+        gap: 12px !important;
     }
 
     .header-logo-emco {
