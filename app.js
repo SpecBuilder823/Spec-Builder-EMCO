@@ -1665,6 +1665,14 @@ function extractEmcoNameQuote(rows) {
     const extractedProducts = [];
     let activeSection = "";
 
+   const hasSectionMarkers = rows.some(row =>
+    getEmcoNameQuoteSectionTitle(row.text)
+);
+
+const fallbackSection = hasSectionMarkers
+    ? "Section not identified"
+    : "Items";
+
     for (const row of rows) {
         const sectionTitle = getEmcoNameQuoteSectionTitle(row.text);
 
@@ -1713,7 +1721,7 @@ function extractEmcoNameQuote(rows) {
 
         const brandMatch = findQuoteBrand(name);
         const model = findQuoteModel(name);
-        const section = activeSection || "Section not identified";
+        const section = activeSection || fallbackSection;
         const identity = model
             ? `MODEL:${model.toUpperCase()}`
             : `SKU:${skuPart.text.trim()}`;
