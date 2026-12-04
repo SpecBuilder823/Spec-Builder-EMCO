@@ -797,19 +797,22 @@ button.upload-spec-button:active,
 .header {
     background-color: #111 !important;
     color: #fff !important;
-    padding: 14px 32px !important;
+    padding: 12px 32px !important;
 }
 
 .header .logo-container {
     display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
     align-items: center !important;
-    gap: 28px !important;
+    justify-content: flex-start !important;
+    gap: 18px !important;
 }
 
 .header-logos {
     display: flex;
     align-items: center;
-    gap: 4px;
+    gap: 10px;
     flex: 0 0 auto;
 }
 
@@ -819,46 +822,56 @@ button.upload-spec-button:active,
 }
 
 .header-logo-emco {
-    width: 145px !important;
-    height: 34px !important;
+    width: 180px !important;
+    height: 40px !important;
 }
 
 .header-logo-ensuite {
-    width: 165px !important;
-    height: 54px !important;
+    width: 180px !important;
+    height: 50px !important;
 }
 
 .header-logo-divider {
-    width: 1px;
+    flex: 0 0 1px;
     height: 34px;
-    background-color: rgba(255, 255, 255, 0.5);
+    background-color: rgba(255, 255, 255, 0.55);
 }
 
-.header-title h1,
-.header-title p {
-    color: #fff !important;
+.header-title {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.header-title h1 {
     margin: 0;
+    color: #fff !important;
+    font-size: 28px;
+    line-height: 1.1;
 }
 
 .header-title p {
-    margin-top: 4px;
+    margin: 5px 0 0;
+    color: #fff !important;
+    font-size: 16px;
+    line-height: 1.2;
 }
 
-@media (max-width: 650px) {
+@media (max-width: 700px) {
     .header {
         padding: 12px 16px !important;
     }
 
     .header .logo-container {
-        flex-wrap: wrap;
+        flex-wrap: wrap !important;
         gap: 12px !important;
     }
 
     .header-logo-emco {
-        width: 110px !important;
+        width: 145px !important;
     }
 
     .header-logo-ensuite {
-        width: 130px !important;
+        width: 145px !important;
     }
 }
