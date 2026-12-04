@@ -793,3 +793,39 @@ button.upload-spec-button:active,
         grid-template-columns: 1fr;
     }
 }
+
+.header-logos {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+
+.header-logo {
+    display: block;
+    height: auto;
+    object-fit: contain;
+}
+
+.header-logo-ensuite {
+    width: 190px;
+    max-height: 52px;
+}
+
+.header-logo-emco {
+    width: 130px;
+    max-height: 48px;
+}
+
+@media (max-width: 600px) {
+    .header-logos {
+        gap: 12px;
+    }
+
+    .header-logo-ensuite {
+        width: 145px;
+    }
+
+    .header-logo-emco {
+        width: 95px;
+    }
+}
