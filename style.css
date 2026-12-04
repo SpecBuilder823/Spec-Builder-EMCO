@@ -885,3 +885,10 @@ button.upload-spec-button:active,
     transform: scaleX(1.12);
     transform-origin: center;
 }
+.header-title h1 {
+    font-size: 26px;
+}
+
+.header-title p {
+    font-size: 15px;
+}
