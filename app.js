@@ -1824,6 +1824,8 @@ function extractEmcoItemQuote(rows) {
 
         if (cells.isProductRow) {
             const description = cells.description;
+           const skuMatch = cells.sku.match(/\b(\d{7})\b/);
+const sku = skuMatch ? skuMatch[1] : "";
             const brandMatch = findQuoteBrand(description);
             const model = findQuoteModel(description);
             const section = activeSection || "Section not identified";
@@ -1848,7 +1850,7 @@ function extractEmcoItemQuote(rows) {
                     : "Brand not identified",
                 model: model || "Model not identified",
                 modelNumber: model,
-                sku: cells.sku,
+                sku,
                 description,
                 page: row.page,
                 lastY: row.y,
