@@ -879,3 +879,9 @@ button.upload-spec-button:active,
     transform: scale(1.25);
     transform-origin: center;
 }
+.header-logo-ensuite {
+    width: 165px !important;
+    height: 42px !important;
+    transform: scaleX(1.12);
+    transform-origin: center;
+}
