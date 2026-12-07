@@ -194,24 +194,47 @@ const invoiceAddress = normalizeQuoteText(
         .join(" ")
 );
 
+const emcoOrderNumber = getEmcoCellBelowHeader(
+    rows,
+    /\bOrder number\b/i,
+    /\bOrder date\b/i
+);
+
+const yourRef1 = getEmcoCellBelowHeader(
+    rows,
+    /\bYour ref\s*1\b/i,
+    /\bOur reference\b/i
+);
+
+const isEmcoOrderConfirmation =
+    firstPageRows.some(row => /\bORDER CONFIRMATION\b/i.test(row.text)) &&
+    firstPageRows.some(row => /\bOrder number\b/i.test(row.text)) &&
+    firstPageRows.some(row => /\bYour ref\s*1\b/i.test(row.text));
+   
 const isEmcoPlacedByQuote =
     firstPageRows.some(row => /\bQuotation number\b/i.test(row.text)) &&
     firstPageRows.some(row => /\bPlaced by\b/i.test(row.text)) &&
     firstPageRows.some(row => /\bInvoice address\b/i.test(row.text));
    
     return {
-    customer: isEmcoPlacedByQuote
-        ? placedBy
-        : (customerMatch?.[1]?.trim() || ""),
+    customer: isEmcoOrderConfirmation
+        ? yourRef1
+        : (
+            isEmcoPlacedByQuote
+                ? placedBy
+                : (customerMatch?.[1]?.trim() || "")
+        ),
     quoteNumber:
         quotationMatch?.[1] ||
+        emcoOrderNumber ||
         emcoQuotationNumber ||
         quoteMatch?.[1] ||
         "",
     email,
     plumber: isEmcoPlacedByQuote ? invoiceAddress : plumber,
     isTechMechanicalQuote: Boolean(quotationMatch && toMatch),
-    isEmcoPlacedByQuote
+    isEmcoPlacedByQuote,
+    isEmcoOrderConfirmation
 };
 }
 
