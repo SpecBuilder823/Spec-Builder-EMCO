@@ -623,7 +623,27 @@ button:hover,
     display: grid;
     grid-template-columns: minmax(300px, 1.5fr) minmax(0, 3fr);
     gap: 32px;
-    align-items: end;
+    align-items: stretch;
+}
+
+.quote-project-card .quote-upload-panel {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.quote-project-card .upload-area {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    width: min(100%, 520px);
+    margin: 0 auto;
+}
+
+.quote-project-card .upload-area input[type="file"] {
+    min-width: 0;
+    flex: 0 1 360px;
 }
 
 .project-fields {
@@ -640,18 +660,6 @@ button:hover,
 .project-fields input {
     width: 100%;
     box-sizing: border-box;
-}
-
-.quote-project-card .upload-area {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin: 0;
-}
-
-.quote-project-card .upload-area input[type="file"] {
-    min-width: 0;
-    flex: 1 1 220px;
 }
 
 .quote-project-card .upload-area .btn {
