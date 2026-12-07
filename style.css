@@ -939,7 +939,7 @@ button.upload-spec-button:active,
     accent-color: #111111;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 600px) {
     .cover-fields-grid {
         grid-template-columns: 1fr;
     }
