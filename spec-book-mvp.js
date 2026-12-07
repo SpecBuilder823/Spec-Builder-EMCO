@@ -517,7 +517,7 @@ coverDetails.forEach(detail => {
 
     cover.drawRectangle({
         x: 56,
-        y: detailY - rowHeight + 8,
+        y: detailY - 16,
         width: pageWidth - 112,
         height: 0.6,
         color: rgb(0.82, 0.82, 0.82)
