@@ -404,40 +404,66 @@ drawCenteredText(
     black
 );
 
-cover.drawRectangle({
-    x: 0,
-    y: 680,
-    width: 165,
-    height: 2,
-    color: black
-});
-
-cover.drawRectangle({
-    x: pageWidth - 165,
-    y: 420,
-    width: 165,
-    height: 2,
-    color: black
-});
+const specificationTitle = "SPECIFICATION";
 
 drawCenteredText(
     cover,
-    "SPECIFICATION",
-    545,
-    30,
+    specificationTitle,
+    465,
+    44,
     boldFont,
     black
 );
 
-drawCenteredText(
-    cover,
-    "SHEETS",
-    500,
-    26,
-    boldFont,
-    black
-);
+const sheetsTitle = "SHEETS";
+const sheetsFontSize = 26;
+const letterSpacing = 7;
 
+const sheetsTextWidth =
+    [...sheetsTitle].reduce(
+        (width, letter) =>
+            width + boldFont.widthOfTextAtSize(letter, sheetsFontSize),
+        0
+    ) +
+    (sheetsTitle.length - 1) * letterSpacing;
+
+const sheetsStartX = (pageWidth - sheetsTextWidth) / 2;
+let letterX = sheetsStartX;
+
+for (const letter of sheetsTitle) {
+    cover.drawText(letter, {
+        x: letterX,
+        y: 420,
+        size: sheetsFontSize,
+        font: boldFont,
+        color: black
+    });
+
+    letterX +=
+        boldFont.widthOfTextAtSize(letter, sheetsFontSize) +
+        letterSpacing;
+}
+
+const titleGold = rgb(0.72, 0.58, 0.33);
+const lineWidth = 110;
+const lineGap = 18;
+const lineY = 430;
+
+cover.drawRectangle({
+    x: sheetsStartX - lineGap - lineWidth,
+    y: lineY,
+    width: lineWidth,
+    height: 2.5,
+    color: titleGold
+});
+
+cover.drawRectangle({
+    x: sheetsStartX + sheetsTextWidth + lineGap,
+    y: lineY,
+    width: lineWidth,
+    height: 2.5,
+    color: titleGold
+});
    const coverDetails = [];
 
 if (quoteNumber) {
