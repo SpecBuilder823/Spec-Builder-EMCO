@@ -409,7 +409,7 @@ const specificationTitle = "SPECIFICATION";
 drawCenteredText(
     cover,
     specificationTitle,
-    465,
+    495,
     44,
     boldFont,
     black
@@ -433,7 +433,7 @@ let letterX = sheetsStartX;
 for (const letter of sheetsTitle) {
     cover.drawText(letter, {
         x: letterX,
-        y: 420,
+        y: 450,
         size: sheetsFontSize,
         font: boldFont,
         color: black
@@ -447,7 +447,7 @@ for (const letter of sheetsTitle) {
 const titleGold = rgb(0.72, 0.58, 0.33);
 const lineWidth = 110;
 const lineGap = 18;
-const lineY = 430;
+const lineY = 460;
 
 cover.drawRectangle({
     x: sheetsStartX - lineGap - lineWidth,
