@@ -81,15 +81,12 @@ function extractQuoteCoverInfo(rows) {
 
 function fillQuoteCoverInputs(info) {
     const quoteNumberInput = document.getElementById("quoteNumber");
+    const customerInput = document.getElementById("customer");
     const emailInput = document.getElementById("preparedByEmail");
 
     if (quoteNumberInput) quoteNumberInput.value = info.quoteNumber;
+    if (customerInput) customerInput.value = info.customer;
     if (emailInput) emailInput.value = info.email;
-
-    ["plumbingContractor", "builder", "designer"].forEach(id => {
-        const input = document.getElementById(id);
-        if (input) input.value = info.customer;
-    });
 }
 
 function extractPreparedBy(rows) {
