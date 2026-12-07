@@ -406,7 +406,7 @@ drawCenteredText(
 
 cover.drawRectangle({
     x: 0,
-    y: 650,
+    y: 680,
     width: 165,
     height: 2,
     color: black
@@ -414,7 +414,7 @@ cover.drawRectangle({
 
 cover.drawRectangle({
     x: pageWidth - 165,
-    y: 390,
+    y: 420,
     width: 165,
     height: 2,
     color: black
@@ -423,7 +423,7 @@ cover.drawRectangle({
 drawCenteredText(
     cover,
     "SPECIFICATION",
-    515,
+    545,
     30,
     boldFont,
     black
@@ -432,7 +432,7 @@ drawCenteredText(
 drawCenteredText(
     cover,
     "SHEETS",
-    470,
+    500,
     26,
     boldFont,
     black
@@ -492,7 +492,7 @@ if (preparedBy || preparedByEmail) {
     });
 }
 
-let detailY = 350;
+let detailY = 380;
 
 coverDetails.forEach(detail => {
     cover.drawText(detail.label, {
