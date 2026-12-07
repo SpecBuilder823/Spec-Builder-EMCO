@@ -438,16 +438,6 @@ drawCenteredText(
     black
 );
 
-drawCenteredText(
-    cover,
-    "Elaborated by",
-    220,
-    13,
-    boldFont,
-    black
-);
-
-if (preparedBy) {
    const coverDetails = [];
 
 if (quoteNumber) {
