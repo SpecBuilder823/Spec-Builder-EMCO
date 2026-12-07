@@ -725,4 +725,118 @@ if (compressedSuccessfully) {
     }
 }
 
+function escapeSpecificationReviewText(value) {
+    return String(value || "").replace(/[&<>"']/g, character => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    })[character]);
+}
+
+function showSpecificationReview() {
+    const reviewCard = document.getElementById("specificationReviewCard");
+    const reviewContent = document.getElementById("specificationReviewContent");
+
+    if (!reviewCard || !reviewContent) return;
+
+    const plumberInput =
+        document.getElementById("plumbingContractor") ||
+        document.getElementById("plumber");
+
+    const coverFields = [
+        ["Project Name", "projectName"],
+        ["Quote / Order Confirmation Number", "quoteNumber"],
+        ["Customer", "customer"],
+        ["Plumber", plumberInput?.id || "plumber"],
+        ["Builder", "builder"],
+        ["Designer", "designer"],
+        ["Version", "version"],
+        ["Prepared By", "preparedBy"],
+        ["Prepared By Email", "preparedByEmail"]
+    ];
+
+    const coverRows = coverFields.map(([label, id]) => {
+        const value = document.getElementById(id)?.value.trim() || "—";
+
+        return `
+            <tr>
+                <th>${escapeSpecificationReviewText(label)}</th>
+                <td>${escapeSpecificationReviewText(value)}</td>
+            </tr>
+        `;
+    }).join("");
+
+    const sectionCount = Array.isArray(detectedSections)
+        ? detectedSections.length
+        : 0;
+
+    const productList = Array.isArray(products) ? products : [];
+    const missingSpecs = productList.filter(
+        product => !product.specFiles || product.specFiles.length === 0
+    ).length;
+
+    const productRows = productList.map(product => {
+        const specFiles = product.specFiles || [];
+        const specStatus = specFiles.length
+            ? specFiles.map(file => file.name).join(", ")
+            : "Missing spec sheet";
+
+        return `
+            <tr>
+                <td>${escapeSpecificationReviewText(product.section || "Section not identified")}</td>
+                <td>${escapeSpecificationReviewText(product.brand || "Brand not identified")}</td>
+                <td>${escapeSpecificationReviewText(product.model || "Model not identified")}</td>
+                <td>${escapeSpecificationReviewText(specStatus)}</td>
+            </tr>
+        `;
+    }).join("");
+
+    reviewContent.innerHTML = `
+        <h4>Cover Information</h4>
+        <table class="product-table">
+            <tbody>${coverRows}</tbody>
+        </table>
+
+        <h4>Products and Spec Sheets</h4>
+        <p>Sections detected: ${sectionCount} · Products: ${productList.length}</p>
+        <p>${missingSpecs
+            ? `${missingSpecs} product(s) do not have a spec sheet attached.`
+            : "All products have a spec sheet attached."}</p>
+
+        <table class="product-table">
+            <thead>
+                <tr>
+                    <th>Section</th>
+                    <th>Brand</th>
+                    <th>Model</th>
+                    <th>Spec Sheet</th>
+                </tr>
+            </thead>
+            <tbody>
+                ${productRows || "<tr><td colspan='4'>No products added yet.</td></tr>"}
+            </tbody>
+        </table>
+    `;
+
+    reviewCard.hidden = false;
+
+    const reviewButton = document.getElementById("reviewSpecificationButton");
+    if (reviewButton) reviewButton.hidden = true;
+
+    reviewCard.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function hideSpecificationReview() {
+    const reviewCard = document.getElementById("specificationReviewCard");
+    const reviewButton = document.getElementById("reviewSpecificationButton");
+
+    if (reviewCard) reviewCard.hidden = true;
+    if (reviewButton) {
+        reviewButton.hidden = false;
+        reviewButton.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+}
+
 renderProducts();
