@@ -286,34 +286,35 @@
     <div id="specificationReviewContent"></div>
 
     <div class="review-actions">
-        <button
-            type="button"
-            class="btn-outline"
-            id="backToEditingButton">
-            Back to Editing
-        </button>
+       <button
+    type="button"
+    class="btn-outline"
+    id="backToEditingButton"
+    onclick="hideSpecificationReview()">
+    Back to Editing
+</button>
 
-        <button
-            type="button"
-            class="generate-btn"
-            id="confirmGenerateButton">
-            Generate Specification Book
-        </button>
+<button
+    type="button"
+    class="generate-btn"
+    id="confirmGenerateButton"
+    onclick="generateSpecificationBook()">
+    Generate Specification Book
+</button>
     </div>
 </section>
     
     <!-- GENERATE -->
 
     <section class="card">
-
-        <button
-    class="generate-btn"
-    type="button"
-    onclick="generateSpecificationBook()">
-    Generate Specification Book
-</button>
-
-    </section>
+    <button
+        class="generate-btn"
+        type="button"
+        id="reviewSpecificationButton"
+        onclick="showSpecificationReview()">
+        Review Specification Book
+    </button>
+</section>
 
 </main>
 
