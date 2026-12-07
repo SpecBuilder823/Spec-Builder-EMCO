@@ -413,9 +413,9 @@ cover.drawRectangle({
 });
 
 cover.drawRectangle({
-    x: 56,
-    y: 380,
-    width: pageWidth - 112,
+    x: pageWidth - 165,
+    y: 340,
+    width: 165,
     height: 2,
     color: black
 });
@@ -480,7 +480,7 @@ if (preparedBy || preparedByEmail) {
     });
 }
 
-let detailY = 350;
+let detailY = 300;
 
 coverDetails.forEach(detail => {
     cover.drawText(detail.label, {
@@ -513,7 +513,7 @@ coverDetails.forEach(detail => {
         });
     }
 
-    const rowHeight = detail.email ? 38 : 27;
+    const rowHeight = 30;
 
     cover.drawRectangle({
         x: 56,
