@@ -465,7 +465,7 @@ if (quoteNumber) {
     input: "version",
     label: "Version"
 }
-    }
+
 ].forEach(field => {
     const includeField =
         document.getElementById(field.checkbox)?.checked || false;
