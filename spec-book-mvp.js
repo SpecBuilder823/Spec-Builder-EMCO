@@ -441,14 +441,14 @@ drawCenteredText(
    const coverDetails = [];
 
 if (quoteNumber) {
-    coverDetails.push({ label: "Quote Number", value: quoteNumber });
+    coverDetails.push({ label: "Quote / Order Confirmation Number", value: quoteNumber });
 }
 
 [
     {
         checkbox: "includePlumbingContractor",
         input: "plumbingContractor",
-        label: "Plumbing Contractor"
+        label: "Plumber"
     },
     {
         checkbox: "includeBuilder",
