@@ -413,9 +413,9 @@ cover.drawRectangle({
 });
 
 cover.drawRectangle({
-    x: pageWidth - 165,
-    y: 340,
-    width: 165,
+    x: 56,
+    y: 380,
+    width: pageWidth - 112,
     height: 2,
     color: black
 });
