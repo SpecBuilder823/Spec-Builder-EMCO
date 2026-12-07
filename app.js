@@ -148,11 +148,18 @@ const isEmcoPlacedByQuote =
     firstPageRows.some(row => /\bInvoice address\b/i.test(row.text));
    
     return {
-    customer: customerMatch?.[1]?.trim() || "",
-    quoteNumber: quotationMatch?.[1] || quoteMatch?.[1] || "",
+    customer: isEmcoPlacedByQuote
+        ? placedBy
+        : (customerMatch?.[1]?.trim() || ""),
+    quoteNumber:
+        quotationMatch?.[1] ||
+        emcoQuotationNumber ||
+        quoteMatch?.[1] ||
+        "",
     email,
-    plumber,
-    isTechMechanicalQuote: Boolean(quotationMatch && toMatch)
+    plumber: isEmcoPlacedByQuote ? invoiceAddress : plumber,
+    isTechMechanicalQuote: Boolean(quotationMatch && toMatch),
+    isEmcoPlacedByQuote
 };
 }
 
@@ -181,6 +188,30 @@ function fillQuoteCoverInputs(info) {
         return;
     }
 
+    if (info.isEmcoPlacedByQuote) {
+        const customerInput = document.getElementById("customer");
+        const plumberInput =
+            document.getElementById("plumbingContractor") ||
+            document.getElementById("plumber");
+
+        if (customerInput) {
+            customerInput.value = info.customer || "";
+        }
+
+        if (plumberInput) {
+            plumberInput.value = info.plumber || "";
+        }
+
+        ["builder", "designer", "version", "preparedByEmail"]
+            .forEach(id => {
+                const input = document.getElementById(id);
+                if (input) input.value = "";
+            });
+
+        return;
+    }
+
+    const customerInput = document.getElementById("customer");
     const customerInput = document.getElementById("customer");
     const emailInput = document.getElementById("preparedByEmail");
 
