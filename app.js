@@ -94,12 +94,34 @@ const toMatch = allText.match(
 
 function fillQuoteCoverInputs(info) {
     const quoteNumberInput = document.getElementById("quoteNumber");
+
+    if (quoteNumberInput) {
+        quoteNumberInput.value = info.quoteNumber || "";
+    }
+
+    if (info.isTechMechanicalQuote) {
+        const plumberInput =
+            document.getElementById("plumbingContractor") ||
+            document.getElementById("plumber");
+
+        if (plumberInput) {
+            plumberInput.value = info.plumber || "";
+        }
+
+        ["customer", "builder", "designer", "version", "preparedByEmail"]
+            .forEach(id => {
+                const input = document.getElementById(id);
+                if (input) input.value = "";
+            });
+
+        return;
+    }
+
     const customerInput = document.getElementById("customer");
     const emailInput = document.getElementById("preparedByEmail");
 
-    if (quoteNumberInput) quoteNumberInput.value = info.quoteNumber;
-    if (customerInput) customerInput.value = info.customer;
-    if (emailInput) emailInput.value = info.email;
+    if (customerInput) customerInput.value = info.customer || "";
+    if (emailInput) emailInput.value = info.email || "";
 }
 
 function extractPreparedBy(rows) {
