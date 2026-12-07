@@ -510,12 +510,12 @@ coverDetails.forEach(detail => {
 
     if (detail.email) {
         cover.drawText(detail.email, {
-            x: 245,
+            x: 280,
             y: detailY - 14,
             size: 10,
             font: regularFont,
             color: black,
-            maxWidth: 290
+            maxWidth: 255
         });
     }
 
