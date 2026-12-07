@@ -94,6 +94,47 @@ function getEmcoCellBelowHeader(rows, headerPattern, nextColumnPattern) {
     return "";
 }
 
+function getEmcoCellBelowHeader(rows, headerPattern, nextColumnPattern) {
+    const firstPageRows = rows.filter(
+        row => row.page === 1 && row.text
+    );
+
+    for (const headerRow of firstPageRows) {
+        const parts = headerRow.parts || [];
+
+        const headerPart = parts.find(part =>
+            headerPattern.test(part.text)
+        );
+
+        if (!headerPart) continue;
+
+        const nextColumnPart = parts.find(part =>
+            part.x > headerPart.x &&
+            nextColumnPattern.test(part.text)
+        );
+
+        if (!nextColumnPart) continue;
+
+        const valueRow = firstPageRows
+            .filter(row => row.y < headerRow.y)
+            .sort((a, b) => b.y - a.y)[0];
+
+        if (!valueRow) return "";
+
+        const value = (valueRow.parts || [])
+            .filter(part =>
+                part.x >= headerPart.x - 2 &&
+                part.x < nextColumnPart.x - 2
+            )
+            .map(part => part.text)
+            .join(" ");
+
+        return normalizeQuoteText(value);
+    }
+
+    return "";
+}
+
 function extractQuoteCoverInfo(rows) {
     const firstPageRows = rows.filter(row => row.page === 1 && row.text);
     const allText = firstPageRows.map(row => row.text).join(" ");
