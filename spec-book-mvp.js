@@ -446,6 +446,12 @@ if (quoteNumber) {
 
 [
     {
+    checkbox: "includeCustomer",
+    input: "customer",
+    label: "Customer"
+},
+    
+    {
         checkbox: "includePlumbingContractor",
         input: "plumbingContractor",
         label: "Plumber"
