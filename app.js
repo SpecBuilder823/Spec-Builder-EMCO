@@ -150,20 +150,48 @@ const placedBy = getEmcoCellBelowHeader(
     /\bOur reference\b/i
 );
 
-const invoiceAddressHeader = firstPageRows.find(row =>
-    /\bInvoice address\b/i.test(row.text)
+const invoiceHeaderRow = firstPageRows.find(row =>
+    /\bInvoice\s+address\b/i.test(row.text)
 );
 
-const invoiceAddressValueRow = invoiceAddressHeader
-    ? firstPageRows
-        .filter(row => row.y < invoiceAddressHeader.y)
-        .sort((a, b) => b.y - a.y)[0]
-    : null;
+const deliveryHeaderRow = firstPageRows.find(row =>
+    /\bDelivery\s+address\b/i.test(row.text)
+);
+
+const invoiceHeaderX = invoiceHeaderRow?.parts?.find(part =>
+    /\bInvoice\b/i.test(part.text)
+)?.x;
+
+const deliveryHeaderX = deliveryHeaderRow?.parts?.find(part =>
+    /\bDelivery\b/i.test(part.text)
+)?.x;
+
+const invoiceAddressValueRow =
+    invoiceHeaderRow &&
+    Number.isFinite(invoiceHeaderX) &&
+    Number.isFinite(deliveryHeaderX)
+        ? firstPageRows
+            .filter(row => row.y < invoiceHeaderRow.y)
+            .sort((a, b) => b.y - a.y)
+            .find(row =>
+                (row.parts || []).some(part =>
+                    part.x >= invoiceHeaderX - 2 &&
+                    part.x < deliveryHeaderX - 2 &&
+                    !/\b(?:Invoice|Delivery)\s+address\b/i.test(part.text)
+                )
+            )
+        : null;
 
 const invoiceAddress = normalizeQuoteText(
     [...(invoiceAddressValueRow?.parts || [])]
-        .filter(part => part.text?.trim())
-        .sort((a, b) => a.x - b.x)[0]?.text || ""
+        .filter(part =>
+            part.x >= invoiceHeaderX - 2 &&
+            part.x < deliveryHeaderX - 2 &&
+            !/\b(?:Invoice|Delivery)\s+address\b/i.test(part.text)
+        )
+        .sort((a, b) => a.x - b.x)
+        .map(part => part.text)
+        .join(" ")
 );
 
 const isEmcoPlacedByQuote =
