@@ -150,10 +150,20 @@ const placedBy = getEmcoCellBelowHeader(
     /\bOur reference\b/i
 );
 
-const invoiceAddress = getEmcoCellBelowHeader(
-    rows,
-    /\bInvoice address\b/i,
-    /\bDelivery address\b/i
+const invoiceAddressHeader = firstPageRows.find(row =>
+    /\bInvoice address\b/i.test(row.text)
+);
+
+const invoiceAddressValueRow = invoiceAddressHeader
+    ? firstPageRows
+        .filter(row => row.y < invoiceAddressHeader.y)
+        .sort((a, b) => b.y - a.y)[0]
+    : null;
+
+const invoiceAddress = normalizeQuoteText(
+    [...(invoiceAddressValueRow?.parts || [])]
+        .filter(part => part.text?.trim())
+        .sort((a, b) => a.x - b.x)[0]?.text || ""
 );
 
 const isEmcoPlacedByQuote =
@@ -203,29 +213,35 @@ function fillQuoteCoverInputs(info) {
     }
 
     if (info.isEmcoPlacedByQuote) {
-        const placedByCustomerInput =
-            document.getElementById("customer");
+    const placedByCustomerInput =
+        document.getElementById("customer");
 
-        const plumberInput =
-            document.getElementById("plumbingContractor") ||
-            document.getElementById("plumber");
+    const plumberInput =
+        document.getElementById("plumbingContractor") ||
+        document.getElementById("plumber");
 
-        if (placedByCustomerInput) {
-            placedByCustomerInput.value = info.customer || "";
-        }
+    const emcoEmailInput =
+        document.getElementById("preparedByEmail");
 
-        if (plumberInput) {
-            plumberInput.value = info.plumber || "";
-        }
-
-        ["builder", "designer", "version", "preparedByEmail"]
-            .forEach(id => {
-                const input = document.getElementById(id);
-                if (input) input.value = "";
-            });
-
-        return;
+    if (placedByCustomerInput) {
+        placedByCustomerInput.value = info.customer || "";
     }
+
+    if (plumberInput) {
+        plumberInput.value = info.plumber || "";
+    }
+
+    if (emcoEmailInput) {
+        emcoEmailInput.value = info.email || "";
+    }
+
+    ["builder", "designer", "version"].forEach(id => {
+        const input = document.getElementById(id);
+        if (input) input.value = "";
+    });
+
+    return;
+}
 
     const customerInput = document.getElementById("customer");
     const emailInput = document.getElementById("preparedByEmail");
