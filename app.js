@@ -189,13 +189,13 @@ function fillQuoteCoverInputs(info) {
     }
 
     if (info.isEmcoPlacedByQuote) {
-        const customerInput = document.getElementById("customer");
+        const placedByCustomerInput = document.getElementById("customer");
         const plumberInput =
             document.getElementById("plumbingContractor") ||
             document.getElementById("plumber");
 
-        if (customerInput) {
-            customerInput.value = info.customer || "";
+        if (placedByCustomerInput) {
+    placedByCustomerInput.value = info.customer || "";
         }
 
         if (plumberInput) {
