@@ -189,27 +189,29 @@ function fillQuoteCoverInputs(info) {
     }
 
     if (info.isEmcoPlacedByQuote) {
-        const placedByCustomerInput = document.getElementById("customer");
-        const plumberInput =
-            document.getElementById("plumbingContractor") ||
-            document.getElementById("plumber");
+    const placedByCustomerInput =
+        document.getElementById("customer");
 
-        if (placedByCustomerInput) {
-    placedByCustomerInput.value = info.customer || "";
-        }
+    const plumberInput =
+        document.getElementById("plumbingContractor") ||
+        document.getElementById("plumber");
 
-        if (plumberInput) {
-            plumberInput.value = info.plumber || "";
-        }
-
-        ["builder", "designer", "version", "preparedByEmail"]
-            .forEach(id => {
-                const input = document.getElementById(id);
-                if (input) input.value = "";
-            });
-
-        return;
+    if (placedByCustomerInput) {
+        placedByCustomerInput.value = info.customer || "";
     }
+
+    if (plumberInput) {
+        plumberInput.value = info.plumber || "";
+    }
+
+    ["builder", "designer", "version", "preparedByEmail"]
+        .forEach(id => {
+            const input = document.getElementById(id);
+            if (input) input.value = "";
+        });
+
+    return;
+}
 
     const customerInput = document.getElementById("customer");
     const customerInput = document.getElementById("customer");
