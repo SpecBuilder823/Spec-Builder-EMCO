@@ -57,13 +57,24 @@ function extractQuoteCoverInfo(rows) {
     const firstPageRows = rows.filter(row => row.page === 1 && row.text);
     const allText = firstPageRows.map(row => row.text).join(" ");
 
+   const quotationMatch = allText.match(
+    /\bQuotation\s*:\s*([A-Z0-9.-]+)/i
+);
+
+const toMatch = allText.match(
+    /\bTo\s*:\s*(.+?)(?=\s+Date\s*:|$)/i
+);
+   
     const email =
         allText.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i)?.[0] || "";
 
     const quoteMatch = allText.match(
         /\b(?:CUSTOMER\s+)?QUOTE(?:\s+(?:NO\.?|NUMBER))?\s*[-:#]?\s*(\d{4,})\b/i
     );
-
+   const plumber = toMatch
+    ? normalizeQuoteText(toMatch[1])
+    : "";
+   
     const customerRow = firstPageRows.find(row =>
         /\bCUSTOMER\s*:/i.test(row.text)
     );
@@ -73,10 +84,12 @@ function extractQuoteCoverInfo(rows) {
     );
 
     return {
-        customer: customerMatch?.[1]?.trim() || "",
-        quoteNumber: quoteMatch?.[1] || "",
-        email
-    };
+    customer: customerMatch?.[1]?.trim() || "",
+    quoteNumber: quotationMatch?.[1] || quoteMatch?.[1] || "",
+    email,
+    plumber,
+    isTechMechanicalQuote: Boolean(quotationMatch && toMatch)
+};
 }
 
 function fillQuoteCoverInputs(info) {
