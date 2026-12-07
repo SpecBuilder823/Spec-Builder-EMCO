@@ -58,62 +58,35 @@ function getEmcoCellBelowHeader(rows, headerPattern, nextColumnPattern) {
         row => row.page === 1 && row.text
     );
 
-    for (const headerRow of firstPageRows) {
-        const parts = headerRow.parts || [];
+    function findLabelStart(parts, pattern, startAt = 0) {
+        for (let i = startAt; i < parts.length; i++) {
+            let combinedText = "";
 
-        const headerPart = parts.find(part =>
-            headerPattern.test(part.text)
-        );
+            for (let j = i; j < Math.min(parts.length, i + 4); j++) {
+                combinedText = `${combinedText} ${parts[j].text || ""}`.trim();
 
-        if (!headerPart) continue;
+                if (pattern.test(combinedText)) {
+                    return { index: i, part: parts[i] };
+                }
+            }
+        }
 
-        const nextColumnPart = parts.find(part =>
-            part.x > headerPart.x &&
-            nextColumnPattern.test(part.text)
-        );
-
-        if (!nextColumnPart) continue;
-
-        const valueRow = firstPageRows
-            .filter(row => row.y < headerRow.y)
-            .sort((a, b) => b.y - a.y)[0];
-
-        if (!valueRow) return "";
-
-        const value = (valueRow.parts || [])
-            .filter(part =>
-                part.x >= headerPart.x - 2 &&
-                part.x < nextColumnPart.x - 2
-            )
-            .map(part => part.text)
-            .join(" ");
-
-        return normalizeQuoteText(value);
+        return null;
     }
 
-    return "";
-}
-
-function getEmcoCellBelowHeader(rows, headerPattern, nextColumnPattern) {
-    const firstPageRows = rows.filter(
-        row => row.page === 1 && row.text
-    );
-
     for (const headerRow of firstPageRows) {
         const parts = headerRow.parts || [];
+        const header = findLabelStart(parts, headerPattern);
 
-        const headerPart = parts.find(part =>
-            headerPattern.test(part.text)
+        if (!header) continue;
+
+        const nextColumn = findLabelStart(
+            parts,
+            nextColumnPattern,
+            header.index + 1
         );
 
-        if (!headerPart) continue;
-
-        const nextColumnPart = parts.find(part =>
-            part.x > headerPart.x &&
-            nextColumnPattern.test(part.text)
-        );
-
-        if (!nextColumnPart) continue;
+        if (!nextColumn) continue;
 
         const valueRow = firstPageRows
             .filter(row => row.y < headerRow.y)
@@ -123,8 +96,8 @@ function getEmcoCellBelowHeader(rows, headerPattern, nextColumnPattern) {
 
         const value = (valueRow.parts || [])
             .filter(part =>
-                part.x >= headerPart.x - 2 &&
-                part.x < nextColumnPart.x - 2
+                part.x >= header.part.x - 2 &&
+                part.x < nextColumn.part.x - 2
             )
             .map(part => part.text)
             .join(" ");
