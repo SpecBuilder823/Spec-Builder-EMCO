@@ -459,6 +459,12 @@ if (quoteNumber) {
         checkbox: "includeDesigner",
         input: "designer",
         label: "Designer"
+            },
+        {
+    checkbox: "includeVersion",
+    input: "version",
+    label: "Version"
+}
     }
 ].forEach(field => {
     const includeField =
