@@ -499,12 +499,12 @@ coverDetails.forEach(detail => {
 
     if (detail.value) {
         cover.drawText(detail.value, {
-            x: 245,
+            x: 280,
             y: detailY,
             size: 12,
             font: regularFont,
             color: black,
-            maxWidth: 290
+            maxWidth: 255
         });
     }
 
