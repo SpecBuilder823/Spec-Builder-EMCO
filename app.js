@@ -53,6 +53,47 @@ function extractProjectNameFromFileName(fileName) {
     return match ? match[1].trim() : "";
 }
 
+function getEmcoCellBelowHeader(rows, headerPattern, nextColumnPattern) {
+    const firstPageRows = rows.filter(
+        row => row.page === 1 && row.text
+    );
+
+    for (const headerRow of firstPageRows) {
+        const parts = headerRow.parts || [];
+
+        const headerPart = parts.find(part =>
+            headerPattern.test(part.text)
+        );
+
+        if (!headerPart) continue;
+
+        const nextColumnPart = parts.find(part =>
+            part.x > headerPart.x &&
+            nextColumnPattern.test(part.text)
+        );
+
+        if (!nextColumnPart) continue;
+
+        const valueRow = firstPageRows
+            .filter(row => row.y < headerRow.y)
+            .sort((a, b) => b.y - a.y)[0];
+
+        if (!valueRow) return "";
+
+        const value = (valueRow.parts || [])
+            .filter(part =>
+                part.x >= headerPart.x - 2 &&
+                part.x < nextColumnPart.x - 2
+            )
+            .map(part => part.text)
+            .join(" ");
+
+        return normalizeQuoteText(value);
+    }
+
+    return "";
+}
+
 function extractQuoteCoverInfo(rows) {
     const firstPageRows = rows.filter(row => row.page === 1 && row.text);
     const allText = firstPageRows.map(row => row.text).join(" ");
@@ -83,6 +124,29 @@ const toMatch = allText.match(
         /\bCUSTOMER\s*:\s*(.+?)(?=\s+DATE\s*:|$)/i
     );
 
+   const emcoQuotationNumber = getEmcoCellBelowHeader(
+    rows,
+    /\bQuotation number\b/i,
+    /\bQuotation date\b/i
+);
+
+const placedBy = getEmcoCellBelowHeader(
+    rows,
+    /\bPlaced by\b/i,
+    /\bOur reference\b/i
+);
+
+const invoiceAddress = getEmcoCellBelowHeader(
+    rows,
+    /\bInvoice address\b/i,
+    /\bDelivery address\b/i
+);
+
+const isEmcoPlacedByQuote =
+    firstPageRows.some(row => /\bQuotation number\b/i.test(row.text)) &&
+    firstPageRows.some(row => /\bPlaced by\b/i.test(row.text)) &&
+    firstPageRows.some(row => /\bInvoice address\b/i.test(row.text));
+   
     return {
     customer: customerMatch?.[1]?.trim() || "",
     quoteNumber: quotationMatch?.[1] || quoteMatch?.[1] || "",
