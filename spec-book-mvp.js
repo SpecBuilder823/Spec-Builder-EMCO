@@ -772,27 +772,53 @@ function showSpecificationReview() {
         document.getElementById("plumber");
 
     const coverFields = [
-        ["Project Name", "projectName"],
-        ["Quote / Order Confirmation Number", "quoteNumber"],
-        ["Customer", "customer"],
-        ["Plumber", plumberInput?.id || "plumber"],
-        ["Builder", "builder"],
-        ["Designer", "designer"],
-        ["Version", "version"],
-        ["Prepared By", "preparedBy"],
-        ["Prepared By Email", "preparedByEmail"]
-    ];
+    { label: "Project Name", inputId: "projectName" },
+    { label: "Quote / Order Confirmation Number", inputId: "quoteNumber" },
+    {
+        label: "Customer",
+        inputId: "customer",
+        checkboxId: "includeCustomer"
+    },
+    {
+        label: "Plumber",
+        inputId: plumberInput?.id || "plumber",
+        checkboxId: "includePlumbingContractor"
+    },
+    { label: "Builder", inputId: "builder", checkboxId: "includeBuilder" },
+    { label: "Designer", inputId: "designer", checkboxId: "includeDesigner" },
+    { label: "Version", inputId: "version", checkboxId: "includeVersion" },
+    { label: "Prepared By", inputId: "preparedBy" },
+    { label: "Prepared By Email", inputId: "preparedByEmail" }
+];
 
-    const coverRows = coverFields.map(([label, id]) => {
-        const value = document.getElementById(id)?.value.trim() || "—";
+const coverRows = coverFields.map(field => {
+    const value =
+        document.getElementById(field.inputId)?.value.trim() || "";
 
-        return `
-            <tr>
-                <th>${escapeSpecificationReviewText(label)}</th>
-                <td>${escapeSpecificationReviewText(value)}</td>
-            </tr>
-        `;
-    }).join("");
+    const checkbox = field.checkboxId
+        ? document.getElementById(field.checkboxId)
+        : null;
+
+    let status;
+
+    if (!field.checkboxId) {
+        status = value ? "Included" : "Empty";
+    } else if (!checkbox?.checked) {
+        status = "Not selected — excluded from cover";
+    } else if (!value) {
+        status = "Selected, but empty";
+    } else {
+        status = "Selected and included";
+    }
+
+    return `
+        <tr>
+            <th>${escapeSpecificationReviewText(field.label)}</th>
+            <td>${escapeSpecificationReviewText(value || "—")}</td>
+            <td>${escapeSpecificationReviewText(status)}</td>
+        </tr>
+    `;
+}).join("");
 
     const sectionCount = Array.isArray(detectedSections)
         ? detectedSections.length
@@ -822,8 +848,15 @@ function showSpecificationReview() {
     reviewContent.innerHTML = `
         <h4>Cover Information</h4>
         <table class="product-table">
-            <tbody>${coverRows}</tbody>
-        </table>
+    <thead>
+        <tr>
+            <th>Field</th>
+            <th>Value</th>
+            <th>Cover status</th>
+        </tr>
+    </thead>
+    <tbody>${coverRows}</tbody>
+</table>
 
         <h4>Products and Spec Sheets</h4>
         <p>Sections detected: ${sectionCount} · Products: ${productList.length}</p>
