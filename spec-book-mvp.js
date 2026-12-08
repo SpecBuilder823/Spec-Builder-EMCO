@@ -761,6 +761,15 @@ function escapeSpecificationReviewText(value) {
     })[character]);
 }
 
+function includeOptionalCoverField(checkboxId) {
+    const checkbox = document.getElementById(checkboxId);
+
+    if (!checkbox) return;
+
+    checkbox.checked = true;
+    showSpecificationReview();
+}
+
 function showSpecificationReview() {
     const reviewCard = document.getElementById("specificationReviewCard");
     const reviewContent = document.getElementById("specificationReviewContent");
@@ -800,11 +809,23 @@ const coverRows = coverFields.map(field => {
         : null;
 
     let status;
+    let includeButton = "";
 
     if (!field.checkboxId) {
         status = value ? "Included" : "Empty";
     } else if (!checkbox?.checked) {
-        status = "Not selected — excluded from cover";
+        status = "Not selected";
+
+        if (value) {
+            includeButton = `
+                <button
+                    type="button"
+                    class="btn-outline"
+                    onclick="includeOptionalCoverField('${field.checkboxId}')">
+                    Include
+                </button>
+            `;
+        }
     } else if (!value) {
         status = "Selected, but empty";
     } else {
@@ -815,7 +836,10 @@ const coverRows = coverFields.map(field => {
         <tr>
             <th>${escapeSpecificationReviewText(field.label)}</th>
             <td>${escapeSpecificationReviewText(value || "—")}</td>
-            <td>${escapeSpecificationReviewText(status)}</td>
+            <td>
+                ${escapeSpecificationReviewText(status)}
+                ${includeButton}
+            </td>
         </tr>
     `;
 }).join("");
