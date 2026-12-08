@@ -236,45 +236,64 @@ async function createCompressedPdf(pdfBytes, onProgress) {
         await sourcePdf.destroy();
     }
 }
-
 async function classifySpecPdfPages(file) {
     const pdfData = new Uint8Array(await file.arrayBuffer());
     const pdfDocument = await pdfjsLib.getDocument({ data: pdfData }).promise;
     const pages = [];
 
-    const englishWords = new Set([
-        "the", "and", "with", "for", "from", "of", "by", "to",
-        "are", "is", "includes", "required", "overall", "water",
-        "flow", "finish", "please", "each", "not", "maximum",
-        "minimum", "weight", "provided", "available", "used"
-    ]);
+    const languageWords = {
+        en: new Set([
+            "the", "and", "with", "for", "from", "of", "by", "to",
+            "are", "is", "includes", "required", "overall", "water",
+            "flow", "finish", "please", "each", "not", "maximum",
+            "minimum", "weight", "provided", "available", "used"
+        ]),
+        fr: new Set([
+            "le", "la", "les", "des", "du", "un", "une", "de", "et",
+            "avec", "pour", "sans", "dans", "sur", "sont", "est",
+            "comprend", "finition", "hauteur", "largeur", "profondeur",
+            "poids", "veuillez", "selon", "conforme", "fourni"
+        ]),
+        es: new Set([
+            "descripcion", "especificaciones", "rango", "activacion",
+            "apagado", "automatico", "despues", "tecnologia", "rociador",
+            "retractil", "permite", "pulverizacion", "flujo", "estandares",
+            "garantia", "mayoria", "productos", "piezas", "fabricacion",
+            "clientes", "consultar", "condiciones", "acabados", "llave",
+            "cocina", "funciona", "baterias", "incluidas", "chorro"
+        ])
+    };
 
-    const frenchWords = new Set([
-        "le", "la", "les", "des", "du", "un", "une", "de", "et",
-        "avec", "pour", "sans", "dans", "sur", "sont", "est",
-        "comprend", "finition", "hauteur", "largeur", "profondeur",
-        "poids", "veuillez", "selon", "conforme", "fourni"
-    ]);
-
-    const englishPhrases = [
-        "installation instructions",
-        "specification sheet",
-        "sold separately",
-        "overall dimensions",
-        "water consumption",
-        "not included",
-        "must be installed"
-    ];
-
-    const frenchPhrases = [
-        "fiche technique",
-        "instructions installation",
-        "vendu separement",
-        "dimensions hors tout",
-        "consommation eau",
-        "non inclus",
-        "doit etre installe"
-    ];
+    const languagePhrases = {
+        en: [
+            "installation instructions",
+            "specification sheet",
+            "sold separately",
+            "overall dimensions",
+            "water consumption",
+            "not included",
+            "must be installed"
+        ],
+        fr: [
+            "fiche technique",
+            "instructions installation",
+            "vendu separement",
+            "dimensions hors tout",
+            "consommation eau",
+            "non inclus",
+            "doit etre installe"
+        ],
+        es: [
+            "rango de activacion",
+            "apagado automatico",
+            "rociador retractil",
+            "permite una activacion",
+            "llave de cocina",
+            "garantias limitadas",
+            "para obtener mas informacion",
+            "para preguntas sobre"
+        ]
+    };
 
     const countWords = (words, dictionary) =>
         words.reduce(
@@ -302,37 +321,35 @@ async function classifySpecPdfPages(file) {
                 .trim();
 
             const words = pageText.split(/\s+/).filter(Boolean);
+            const scores = { en: 0, fr: 0, es: 0 };
 
-            let englishScore = countWords(words, englishWords);
-            let frenchScore = countWords(words, frenchWords);
+            for (const language of ["en", "fr", "es"]) {
+                scores[language] =
+                    countWords(words, languageWords[language]);
 
-            englishPhrases.forEach(phrase => {
-                if (pageText.includes(phrase)) englishScore += 3;
-            });
+                languagePhrases[language].forEach(phrase => {
+                    if (pageText.includes(phrase)) {
+                        scores[language] += 3;
+                    }
+                });
+            }
 
-            frenchPhrases.forEach(phrase => {
-                if (pageText.includes(phrase)) frenchScore += 3;
-            });
+            const rankedLanguages = Object.entries(scores)
+                .sort((a, b) => b[1] - a[1]);
+
+            const [topLanguage, topScore] = rankedLanguages[0];
+            const secondScore = rankedLanguages[1][1];
 
             let language = "unknown";
 
-            if (
-                englishScore >= 2 &&
-                englishScore >= frenchScore * 1.25
-            ) {
-                language = "en";
-            } else if (
-                frenchScore >= 2 &&
-                frenchScore >= englishScore * 1.25
-            ) {
-                language = "fr";
+            if (topScore >= 2 && topScore >= secondScore * 1.25) {
+                language = topLanguage;
             }
 
             pages.push({ pageNumber, language });
         }
 
-        // Assign short, unclear page groups only when both surrounding
-        // pages are confidently identified as the same language.
+        // Assign unclear pages only when the surrounding pages agree.
         for (let i = 0; i < pages.length;) {
             if (pages[i].language !== "unknown") {
                 i++;
