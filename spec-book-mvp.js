@@ -236,66 +236,138 @@ async function createCompressedPdf(pdfBytes, onProgress) {
         await sourcePdf.destroy();
     }
 }
+
 async function classifySpecPdfPages(file) {
-    const fileData = new Uint8Array(await file.arrayBuffer());
-    const loadingTask = pdfjsLib.getDocument({ data: fileData });
-    const pdfDocument = await loadingTask.promise;
+    const pdfData = new Uint8Array(await file.arrayBuffer());
+    const pdfDocument = await pdfjsLib.getDocument({ data: pdfData }).promise;
+    const pages = [];
 
-    const frenchSignals = [
-        /spécifications/i,
-        /garantie/i,
-        /service à la clientèle/i,
-        /couleurs disponibles/i,
-        /débits disponibles/i,
-        /entrée d'eau/i,
-        /bec de bain/i,
-        /douchette/i
+    const englishWords = new Set([
+        "the", "and", "with", "for", "from", "of", "by", "to",
+        "are", "is", "includes", "required", "overall", "water",
+        "flow", "finish", "please", "each", "not", "maximum",
+        "minimum", "weight", "provided", "available", "used"
+    ]);
+
+    const frenchWords = new Set([
+        "le", "la", "les", "des", "du", "un", "une", "de", "et",
+        "avec", "pour", "sans", "dans", "sur", "sont", "est",
+        "comprend", "finition", "hauteur", "largeur", "profondeur",
+        "poids", "veuillez", "selon", "conforme", "fourni"
+    ]);
+
+    const englishPhrases = [
+        "installation instructions",
+        "specification sheet",
+        "sold separately",
+        "overall dimensions",
+        "water consumption",
+        "not included",
+        "must be installed"
     ];
 
-    const englishSignals = [
-        /specifications/i,
-        /warranty/i,
-        /customer service/i,
-        /available colou?rs/i,
-        /flow rates?/i,
-        /water inlet/i,
-        /tub spout/i,
-        /showerhead/i
+    const frenchPhrases = [
+        "fiche technique",
+        "instructions installation",
+        "vendu separement",
+        "dimensions hors tout",
+        "consommation eau",
+        "non inclus",
+        "doit etre installe"
     ];
 
-    const pageLanguages = [];
+    const countWords = (words, dictionary) =>
+        words.reduce(
+            (total, word) => total + (dictionary.has(word) ? 1 : 0),
+            0
+        );
 
     try {
-        for (let pageNumber = 1; pageNumber <= pdfDocument.numPages; pageNumber++) {
+        for (
+            let pageNumber = 1;
+            pageNumber <= pdfDocument.numPages;
+            pageNumber++
+        ) {
             const page = await pdfDocument.getPage(pageNumber);
-            const content = await page.getTextContent();
-            const pageText = content.items
+            const textContent = await page.getTextContent();
+
+            const pageText = textContent.items
                 .map(item => item.str || "")
-                .join(" ");
+                .join(" ")
+                .normalize("NFD")
+                .replace(/[\u0300-\u036f]/g, "")
+                .replace(/[’']/g, " ")
+                .toLowerCase()
+                .replace(/[^a-z0-9]+/g, " ")
+                .trim();
 
-            const frenchScore = frenchSignals.filter(signal =>
-                signal.test(pageText)
-            ).length;
+            const words = pageText.split(/\s+/).filter(Boolean);
 
-            const englishScore = englishSignals.filter(signal =>
-                signal.test(pageText)
-            ).length;
+            let englishScore = countWords(words, englishWords);
+            let frenchScore = countWords(words, frenchWords);
+
+            englishPhrases.forEach(phrase => {
+                if (pageText.includes(phrase)) englishScore += 3;
+            });
+
+            frenchPhrases.forEach(phrase => {
+                if (pageText.includes(phrase)) frenchScore += 3;
+            });
 
             let language = "unknown";
 
-            if (frenchScore > englishScore) {
-                language = "fr";
-            } else if (englishScore > frenchScore) {
+            if (
+                englishScore >= 2 &&
+                englishScore >= frenchScore * 1.25
+            ) {
                 language = "en";
+            } else if (
+                frenchScore >= 2 &&
+                frenchScore >= englishScore * 1.25
+            ) {
+                language = "fr";
             }
 
-            pageLanguages.push({ pageNumber, language });
+            pages.push({ pageNumber, language });
         }
+
+        // Assign short, unclear page groups only when both surrounding
+        // pages are confidently identified as the same language.
+        for (let i = 0; i < pages.length;) {
+            if (pages[i].language !== "unknown") {
+                i++;
+                continue;
+            }
+
+            const start = i;
+
+            while (
+                i < pages.length &&
+                pages[i].language === "unknown"
+            ) {
+                i++;
+            }
+
+            const end = i - 1;
+            const languageBefore =
+                start > 0 ? pages[start - 1].language : "";
+            const languageAfter =
+                i < pages.length ? pages[i].language : "";
+
+            if (
+                languageBefore &&
+                languageBefore === languageAfter
+            ) {
+                for (let pageIndex = start; pageIndex <= end; pageIndex++) {
+                    pages[pageIndex].language = languageBefore;
+                }
+            }
+        }
+
+        return pages;
     } finally {
         await pdfDocument.destroy();
     }
-
-    return pageLanguages;
 }
 
 async function generateSpecificationBook() {
