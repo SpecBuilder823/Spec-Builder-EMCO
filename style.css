@@ -959,3 +959,69 @@ button.upload-spec-button:active,
     border-color: #444444 !important;
     color: #ffffff !important;
 }
+
+/* Modern file chooser buttons */
+#pdfFile::file-selector-button,
+#bulkSpecFiles::file-selector-button {
+    margin-right: 12px;
+    padding: 8px 14px;
+    border: 1px solid #cccccc;
+    border-radius: 7px;
+    background: #ffffff;
+    color: #111111;
+    font: inherit;
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+#pdfFile::file-selector-button:hover,
+#bulkSpecFiles::file-selector-button:hover {
+    border-color: #444444;
+    background: #444444;
+    color: #ffffff;
+}
+
+/* Modern optional-field checkboxes */
+.cover-toggle {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    cursor: pointer;
+}
+
+.cover-toggle input[type="checkbox"] {
+    appearance: none;
+    display: inline-grid;
+    place-content: center;
+    flex: 0 0 18px;
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    padding: 0;
+    border: 1px solid #b8b8b8;
+    border-radius: 5px;
+    background: #ffffff;
+    cursor: pointer;
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.cover-toggle input[type="checkbox"]:checked {
+    border-color: var(--gold);
+    background: var(--gold);
+}
+
+.cover-toggle input[type="checkbox"]:checked::after {
+    content: "✓";
+    color: #ffffff;
+    font-size: 13px;
+    line-height: 1;
+}
+
+.cover-toggle input[type="checkbox"]:focus-visible {
+    outline: 3px solid rgba(198, 167, 106, 0.3);
+    outline-offset: 2px;
+}
+
+.cover-toggle:hover input[type="checkbox"]:not(:checked) {
+    border-color: var(--gold);
+}
