@@ -651,6 +651,8 @@ drawEmcoLogo(cover);
         });
 
         let addedPdfCount = 0;
+        const selectedLanguage =
+    document.getElementById("specSheetLanguage")?.value || "both";
 
         for (const sectionName of sectionNames) {
             const sectionProducts = productsWithFiles.filter(
@@ -708,17 +710,51 @@ drawEmcoLogo(divider);
             // Append the PDFs assigned to this section.
             for (const product of sectionProducts) {
                 for (const file of product.specFiles || []) {
-                    const source = await PDFDocument.load(
-                        await file.arrayBuffer()
-                    );
+            const source = await PDFDocument.load(await file.arrayBuffer());
+let pageIndices = source.getPageIndices();
 
-                    const copiedPages = await book.copyPages(
-                        source,
-                        source.getPageIndices()
-                    );
+if (selectedLanguage !== "both") {
+    try {
+        const classifiedPages = await classifySpecPdfPages(file);
 
-                    copiedPages.forEach(page => book.addPage(page));
-                    addedPdfCount += 1;
+        pageIndices = classifiedPages
+            .filter(page =>
+                page.language === selectedLanguage ||
+                page.language === "unknown"
+            )
+            .map(page => page.pageNumber - 1);
+
+        if (pageIndices.length === 0) {
+            const languageName =
+                selectedLanguage === "en" ? "English" : "French";
+
+            const includeFullPdf = confirm(
+                `No ${languageName} pages were detected in "${file.name}". Include the full PDF?`
+            );
+
+            if (includeFullPdf) {
+                pageIndices = source.getPageIndices();
+            } else {
+                continue;
+            }
+        }
+    } catch (error) {
+        const includeFullPdf = confirm(
+            `Could not detect the language in "${file.name}". Include the full PDF?`
+        );
+
+        if (includeFullPdf) {
+            pageIndices = source.getPageIndices();
+        } else {
+            continue;
+        }
+    }
+}
+
+const copiedPages = await book.copyPages(source, pageIndices);
+copiedPages.forEach(page => book.addPage(page));
+addedPdfCount += 1;
+                    
                 }
             }
         }
