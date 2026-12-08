@@ -781,55 +781,43 @@ drawEmcoLogo(divider);
 
             // Append the PDFs assigned to this section.
             for (const product of sectionProducts) {
-                for (const file of product.specFiles || []) {
-            const source = await PDFDocument.load(await file.arrayBuffer());
+                const source = await PDFDocument.load(await file.arrayBuffer());
 let pageIndices = source.getPageIndices();
 
-if (selectedLanguage !== "both") {
-    try {
-        const classifiedPages = await classifySpecPdfPages(file);
+let classifiedPages = [];
 
-        pageIndices = classifiedPages
-            .filter(page =>
-                page.language === selectedLanguage ||
-                page.language === "unknown"
-            )
-            .map(page => page.pageNumber - 1);
+try {
+    classifiedPages = await classifySpecPdfPages(file);
+} catch (error) {
+    console.warn(`Could not classify language in "${file.name}".`, error);
+}
 
-        if (pageIndices.length === 0) {
-            const languageName =
-                selectedLanguage === "en" ? "English" : "French";
+const hasEnglish = classifiedPages.some(page => page.language === "en");
+const hasFrench = classifiedPages.some(page => page.language === "fr");
+const isBilingual = hasEnglish && hasFrench;
 
-            const includeFullPdf = confirm(
-                `No ${languageName} pages were detected in "${file.name}". Include the full PDF?`
-            );
+if (isBilingual) {
+    const selectedLanguage = file.specSheetLanguageChoice;
 
-            if (includeFullPdf) {
-                pageIndices = source.getPageIndices();
-            } else {
-                continue;
-            }
-        }
-    } catch (error) {
-        const includeFullPdf = confirm(
-            `Could not detect the language in "${file.name}". Include the full PDF?`
-        );
-
-        if (includeFullPdf) {
-            pageIndices = source.getPageIndices();
-        } else {
-            continue;
-        }
+    if (selectedLanguage !== "en" && selectedLanguage !== "fr") {
+        alert(`Choose English or Français for "${file.name}" in the review table.`);
+        return;
     }
+
+    pageIndices = classifiedPages
+        .filter(page =>
+            page.language === selectedLanguage ||
+            page.language === "unknown"
+        )
+        .map(page => page.pageNumber - 1);
 }
 
 const copiedPages = await book.copyPages(source, pageIndices);
 copiedPages.forEach(page => book.addPage(page));
 addedPdfCount += 1;
-                    
-                }
-            }
         }
+    }
+}
 
         const pdfBytes = await book.save();
 let finalPdfBytes = pdfBytes;
