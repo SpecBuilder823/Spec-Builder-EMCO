@@ -545,7 +545,6 @@ function drawEmcoLogo(page) {
 
         const cover = book.addPage(pageSize);
 
-drawCenteredText(
     function drawCenteredWrappedText(page, text, topY, maxWidth, size, font, color) {
     const words = text.trim().split(/\s+/);
 
