@@ -546,9 +546,60 @@ function drawEmcoLogo(page) {
         const cover = book.addPage(pageSize);
 
 drawCenteredText(
+    function drawCenteredWrappedText(page, text, topY, maxWidth, size, font, color) {
+    const words = text.trim().split(/\s+/);
+
+    function wrapAtSize(fontSize) {
+        const lines = [];
+        let currentLine = "";
+
+        for (const word of words) {
+            const candidate = currentLine
+                ? `${currentLine} ${word}`
+                : word;
+
+            if (
+                currentLine &&
+                font.widthOfTextAtSize(candidate, fontSize) > maxWidth
+            ) {
+                lines.push(currentLine);
+                currentLine = word;
+            } else {
+                currentLine = candidate;
+            }
+        }
+
+        if (currentLine) lines.push(currentLine);
+        return lines;
+    }
+
+    let fontSize = size;
+    let lines = wrapAtSize(fontSize);
+
+    while (lines.length > 2 && fontSize > 12) {
+        fontSize -= 1;
+        lines = wrapAtSize(fontSize);
+    }
+
+    const lineHeight = fontSize * 1.25;
+    const firstLineY = lines.length > 1 ? topY - 15 : topY;
+
+    lines.forEach((line, index) => {
+        drawCenteredText(
+            page,
+            line,
+            firstLineY - index * lineHeight,
+            fontSize,
+            font,
+            color
+        );
+    });
+}
+    drawCenteredWrappedText(
     cover,
     projectName.toUpperCase(),
     735,
+    pageWidth - 100,
     20,
     regularFont,
     black
