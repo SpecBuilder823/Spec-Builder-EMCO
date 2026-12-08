@@ -810,15 +810,17 @@ try {
     console.warn(`Could not classify language in "${file.name}".`, error);
 }
 
-const hasEnglish = classifiedPages.some(page => page.language === "en");
-const hasFrench = classifiedPages.some(page => page.language === "fr");
-const isBilingual = hasEnglish && hasFrench;
+const detectedLanguages = [...new Set(
+    classifiedPages
+        .filter(page => ["en", "fr", "es"].includes(page.language))
+        .map(page => page.language)
+)];
 
-if (isBilingual) {
+if (detectedLanguages.length > 1) {
     const selectedLanguage = file.specSheetLanguageChoice;
 
-    if (selectedLanguage !== "en" && selectedLanguage !== "fr") {
-        alert(`Choose English or Français for "${file.name}" in the review table.`);
+    if (!detectedLanguages.includes(selectedLanguage)) {
+        alert(`Choose a language for "${file.name}" in the review table.`);
         return;
     }
 
@@ -1071,7 +1073,7 @@ const coverRows = coverFields.map(field => {
         product => !product.specFiles || product.specFiles.length === 0
     ).length;
 
-   const productRows = (await Promise.all(
+  const productRows = (await Promise.all(
     productList.map(async (product, productIndex) => {
         const files = product.specFiles || [];
 
@@ -1079,43 +1081,66 @@ const coverRows = coverFields.map(field => {
             files.map(async (file, fileIndex) => {
                 try {
                     const pages = await classifySpecPdfPages(file);
+                    const languageLabels = {
+                        en: "English",
+                        fr: "Français",
+                        es: "Español"
+                    };
 
-                    const englishPages = pages
-                        .filter(page => page.language === "en")
-                        .map(page => page.pageNumber);
-
-                    const frenchPages = pages
-                        .filter(page => page.language === "fr")
-                        .map(page => page.pageNumber);
+                    const detectedLanguages = ["en", "fr", "es"]
+                        .map(language => ({
+                            language,
+                            pageNumbers: pages
+                                .filter(page => page.language === language)
+                                .map(page => page.pageNumber)
+                        }))
+                        .filter(item => item.pageNumbers.length > 0);
 
                     const unclearPages = pages
                         .filter(page => page.language === "unknown")
                         .map(page => page.pageNumber);
 
-                    const isBilingual =
-                        englishPages.length > 0 &&
-                        frenchPages.length > 0;
+                    if (detectedLanguages.length > 1) {
+                        const counts = detectedLanguages.map(
+                            item => item.pageNumbers.length
+                        );
+                        const largestCount = Math.max(...counts);
+                        const mostCommon = detectedLanguages.filter(
+                            item => item.pageNumbers.length === largestCount
+                        );
 
-                    if (isBilingual) {
-                        let choice = file.specSheetLanguageChoice || "";
+                        let choice = detectedLanguages.some(
+                            item => item.language === file.specSheetLanguageChoice
+                        )
+                            ? file.specSheetLanguageChoice
+                            : "";
 
-                        if (!choice) {
-                            if (englishPages.length > frenchPages.length) {
-                                choice = "en";
-                            } else if (frenchPages.length > englishPages.length) {
-                                choice = "fr";
-                            }
+                        if (!choice && mostCommon.length === 1) {
+                            choice = mostCommon[0].language;
                         }
 
                         file.specSheetLanguageChoice = choice;
 
+                        const languageSummary = detectedLanguages
+                            .map(item =>
+                                `${languageLabels[item.language]}: ${formatPageRanges(item.pageNumbers)}`
+                            )
+                            .join(" · ");
+
+                        const languageOptions = detectedLanguages
+                            .map(item => `
+                                <option
+                                    value="${item.language}"
+                                    ${choice === item.language ? "selected" : ""}>
+                                    ${languageLabels[item.language]}
+                                </option>
+                            `)
+                            .join("");
+
                         return `
                             <div>
                                 <strong>${escapeSpecificationReviewText(file.name)}</strong>
-                                <div>
-                                    English: ${formatPageRanges(englishPages)}
-                                    · Français: ${formatPageRanges(frenchPages)}
-                                </div>
+                                <div>${languageSummary}</div>
                                 <label>
                                     Language:
                                     <select
@@ -1124,12 +1149,7 @@ const coverRows = coverFields.map(field => {
                                         <option value="" disabled ${choice ? "" : "selected"}>
                                             Choose one
                                         </option>
-                                        <option value="en" ${choice === "en" ? "selected" : ""}>
-                                            English
-                                        </option>
-                                        <option value="fr" ${choice === "fr" ? "selected" : ""}>
-                                            Français
-                                        </option>
+                                        ${languageOptions}
                                     </select>
                                 </label>
                                 ${unclearPages.length
@@ -1139,20 +1159,16 @@ const coverRows = coverFields.map(field => {
                         `;
                     }
 
-                    if (englishPages.length > 0) {
-                        return `
-                            <div>
-                                <strong>${escapeSpecificationReviewText(file.name)}</strong>
-                                <div>English · ${englishPages.length} page(s)</div>
-                            </div>
-                        `;
-                    }
+                    if (detectedLanguages.length === 1) {
+                        const item = detectedLanguages[0];
 
-                    if (frenchPages.length > 0) {
                         return `
                             <div>
                                 <strong>${escapeSpecificationReviewText(file.name)}</strong>
-                                <div>Français · ${frenchPages.length} page(s)</div>
+                                <div>
+                                    ${languageLabels[item.language]} ·
+                                    ${item.pageNumbers.length} page(s)
+                                </div>
                             </div>
                         `;
                     }
@@ -1188,7 +1204,7 @@ const coverRows = coverFields.map(field => {
         `;
     })
 )).join("");
-
+             
     reviewContent.innerHTML = `
         <h4>Cover Information</h4>
         <table class="product-table">
