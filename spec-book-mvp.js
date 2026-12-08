@@ -781,6 +781,7 @@ drawEmcoLogo(divider);
 
             // Append the PDFs assigned to this section.
             for (const product of sectionProducts) {
+                for (const file of product.specFiles || []) {
                 const source = await PDFDocument.load(await file.arrayBuffer());
 let pageIndices = source.getPageIndices();
 
