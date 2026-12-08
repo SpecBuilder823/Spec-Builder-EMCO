@@ -939,6 +939,38 @@ function includeOptionalCoverField(checkboxId) {
     showSpecificationReview();
 }
 
+function formatPageRanges(pageNumbers) {
+    if (!pageNumbers.length) return "none";
+
+    const sortedPages = [...pageNumbers].sort((a, b) => a - b);
+    const ranges = [];
+    let start = sortedPages[0];
+    let end = sortedPages[0];
+
+    for (let i = 1; i < sortedPages.length; i++) {
+        const page = sortedPages[i];
+
+        if (page === end + 1) {
+            end = page;
+        } else {
+            ranges.push(start === end ? `${start}` : `${start}–${end}`);
+            start = page;
+            end = page;
+        }
+    }
+
+    ranges.push(start === end ? `${start}` : `${start}–${end}`);
+    return ranges.join(", ");
+}
+
+function setSpecSheetLanguageChoice(productIndex, fileIndex, language) {
+    const file = products[productIndex]?.specFiles?.[fileIndex];
+
+    if (file) {
+        file.specSheetLanguageChoice = language;
+    }
+}
+
 async function showSpecificationReview() {
     const reviewCard = document.getElementById("specificationReviewCard");
     const reviewContent = document.getElementById("specificationReviewContent");
@@ -1033,12 +1065,12 @@ const coverRows = coverFields.map(field => {
         product => !product.specFiles || product.specFiles.length === 0
     ).length;
 
-    const productRows = (await Promise.all(
-    productList.map(async product => {
+   const productRows = (await Promise.all(
+    productList.map(async (product, productIndex) => {
         const files = product.specFiles || [];
 
         const fileReports = await Promise.all(
-            files.map(async file => {
+            files.map(async (file, fileIndex) => {
                 try {
                     const pages = await classifySpecPdfPages(file);
 
@@ -1054,22 +1086,82 @@ const coverRows = coverFields.map(field => {
                         .filter(page => page.language === "unknown")
                         .map(page => page.pageNumber);
 
-                    const formatPages = pageNumbers =>
-                        pageNumbers.length ? pageNumbers.join(", ") : "none";
+                    const isBilingual =
+                        englishPages.length > 0 &&
+                        frenchPages.length > 0;
+
+                    if (isBilingual) {
+                        let choice = file.specSheetLanguageChoice || "";
+
+                        if (!choice) {
+                            if (englishPages.length > frenchPages.length) {
+                                choice = "en";
+                            } else if (frenchPages.length > englishPages.length) {
+                                choice = "fr";
+                            }
+                        }
+
+                        file.specSheetLanguageChoice = choice;
+
+                        return `
+                            <div>
+                                <strong>${escapeSpecificationReviewText(file.name)}</strong>
+                                <div>
+                                    English: ${formatPageRanges(englishPages)}
+                                    · Français: ${formatPageRanges(frenchPages)}
+                                </div>
+                                <label>
+                                    Language:
+                                    <select
+                                        aria-label="Language for ${escapeSpecificationReviewText(file.name)}"
+                                        onchange="setSpecSheetLanguageChoice(${productIndex}, ${fileIndex}, this.value)">
+                                        <option value="" disabled ${choice ? "" : "selected"}>
+                                            Choose one
+                                        </option>
+                                        <option value="en" ${choice === "en" ? "selected" : ""}>
+                                            English
+                                        </option>
+                                        <option value="fr" ${choice === "fr" ? "selected" : ""}>
+                                            Français
+                                        </option>
+                                    </select>
+                                </label>
+                                ${unclearPages.length
+                                    ? "<small>Unclear pages will be kept.</small>"
+                                    : ""}
+                            </div>
+                        `;
+                    }
+
+                    if (englishPages.length > 0) {
+                        return `
+                            <div>
+                                <strong>${escapeSpecificationReviewText(file.name)}</strong>
+                                <div>English · ${englishPages.length} page(s)</div>
+                            </div>
+                        `;
+                    }
+
+                    if (frenchPages.length > 0) {
+                        return `
+                            <div>
+                                <strong>${escapeSpecificationReviewText(file.name)}</strong>
+                                <div>Français · ${frenchPages.length} page(s)</div>
+                            </div>
+                        `;
+                    }
 
                     return `
                         <div>
-                            <strong>${escapeSpecificationReviewText(file.name)}</strong><br>
-                            English pages: ${formatPages(englishPages)} ·
-                            French pages: ${formatPages(frenchPages)} ·
-                            Unclassified: ${formatPages(unclearPages)}
+                            <strong>${escapeSpecificationReviewText(file.name)}</strong>
+                            <div>Language not detected · all pages will be kept</div>
                         </div>
                     `;
                 } catch (error) {
                     return `
                         <div>
-                            <strong>${escapeSpecificationReviewText(file.name)}</strong><br>
-                            Could not analyze language; all pages remain included for now.
+                            <strong>${escapeSpecificationReviewText(file.name)}</strong>
+                            <div>Language not detected · all pages will be kept</div>
                         </div>
                     `;
                 }
