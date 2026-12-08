@@ -236,6 +236,67 @@ async function createCompressedPdf(pdfBytes, onProgress) {
         await sourcePdf.destroy();
     }
 }
+async function classifySpecPdfPages(file) {
+    const fileData = new Uint8Array(await file.arrayBuffer());
+    const loadingTask = pdfjsLib.getDocument({ data: fileData });
+    const pdfDocument = await loadingTask.promise;
+
+    const frenchSignals = [
+        /spécifications/i,
+        /garantie/i,
+        /service à la clientèle/i,
+        /couleurs disponibles/i,
+        /débits disponibles/i,
+        /entrée d'eau/i,
+        /bec de bain/i,
+        /douchette/i
+    ];
+
+    const englishSignals = [
+        /specifications/i,
+        /warranty/i,
+        /customer service/i,
+        /available colou?rs/i,
+        /flow rates?/i,
+        /water inlet/i,
+        /tub spout/i,
+        /showerhead/i
+    ];
+
+    const pageLanguages = [];
+
+    try {
+        for (let pageNumber = 1; pageNumber <= pdfDocument.numPages; pageNumber++) {
+            const page = await pdfDocument.getPage(pageNumber);
+            const content = await page.getTextContent();
+            const pageText = content.items
+                .map(item => item.str || "")
+                .join(" ");
+
+            const frenchScore = frenchSignals.filter(signal =>
+                signal.test(pageText)
+            ).length;
+
+            const englishScore = englishSignals.filter(signal =>
+                signal.test(pageText)
+            ).length;
+
+            let language = "unknown";
+
+            if (frenchScore > englishScore) {
+                language = "fr";
+            } else if (englishScore > frenchScore) {
+                language = "en";
+            }
+
+            pageLanguages.push({ pageNumber, language });
+        }
+    } finally {
+        await pdfDocument.destroy();
+    }
+
+    return pageLanguages;
+}
 
 async function generateSpecificationBook() {
     if (!window.PDFLib || !PDFLib.PDFDocument) {
@@ -770,12 +831,23 @@ function includeOptionalCoverField(checkboxId) {
     showSpecificationReview();
 }
 
-function showSpecificationReview() {
+async function showSpecificationReview() {
     const reviewCard = document.getElementById("specificationReviewCard");
     const reviewContent = document.getElementById("specificationReviewContent");
 
     if (!reviewCard || !reviewContent) return;
 
+    const reviewTriggerButton =
+    document.getElementById("reviewSpecificationButton");
+
+if (reviewTriggerButton) {
+    reviewTriggerButton.hidden = true;
+}
+
+reviewCard.hidden = false;
+reviewContent.textContent = "Checking the language versions in spec sheets...";
+reviewCard.scrollIntoView({ behavior: "smooth", block: "start" });
+    
     const plumberInput =
         document.getElementById("plumbingContractor") ||
         document.getElementById("plumber");
@@ -853,10 +925,51 @@ const coverRows = coverFields.map(field => {
         product => !product.specFiles || product.specFiles.length === 0
     ).length;
 
-    const productRows = productList.map(product => {
-        const specFiles = product.specFiles || [];
-        const specStatus = specFiles.length
-            ? specFiles.map(file => file.name).join(", ")
+    const productRows = (await Promise.all(
+    productList.map(async product => {
+        const files = product.specFiles || [];
+
+        const fileReports = await Promise.all(
+            files.map(async file => {
+                try {
+                    const pages = await classifySpecPdfPages(file);
+
+                    const englishPages = pages
+                        .filter(page => page.language === "en")
+                        .map(page => page.pageNumber);
+
+                    const frenchPages = pages
+                        .filter(page => page.language === "fr")
+                        .map(page => page.pageNumber);
+
+                    const unclearPages = pages
+                        .filter(page => page.language === "unknown")
+                        .map(page => page.pageNumber);
+
+                    const formatPages = pageNumbers =>
+                        pageNumbers.length ? pageNumbers.join(", ") : "none";
+
+                    return `
+                        <div>
+                            <strong>${escapeSpecificationReviewText(file.name)}</strong><br>
+                            English pages: ${formatPages(englishPages)} ·
+                            French pages: ${formatPages(frenchPages)} ·
+                            Unclassified: ${formatPages(unclearPages)}
+                        </div>
+                    `;
+                } catch (error) {
+                    return `
+                        <div>
+                            <strong>${escapeSpecificationReviewText(file.name)}</strong><br>
+                            Could not analyze language; all pages remain included for now.
+                        </div>
+                    `;
+                }
+            })
+        );
+
+        const specStatus = fileReports.length
+            ? fileReports.join("<br>")
             : "Missing spec sheet";
 
         return `
@@ -864,10 +977,11 @@ const coverRows = coverFields.map(field => {
                 <td>${escapeSpecificationReviewText(product.section || "Section not identified")}</td>
                 <td>${escapeSpecificationReviewText(product.brand || "Brand not identified")}</td>
                 <td>${escapeSpecificationReviewText(product.model || "Model not identified")}</td>
-                <td>${escapeSpecificationReviewText(specStatus)}</td>
+                <td>${specStatus}</td>
             </tr>
         `;
-    }).join("");
+    })
+)).join("");
 
     reviewContent.innerHTML = `
         <h4>Cover Information</h4>
