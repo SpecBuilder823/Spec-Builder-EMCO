@@ -421,7 +421,7 @@ async function generateSpecificationBook() {
     }
 
     try {
-        const { PDFDocument, StandardFonts, rgb } = PDFLib;
+        const { PDFDocument, PDFName, StandardFonts, rgb } = PDFLib;
         const book = await PDFDocument.create();
         const regularFont = await book.embedFont(StandardFonts.Helvetica);
         const boldFont = await book.embedFont(StandardFonts.HelveticaBold);
@@ -788,7 +788,21 @@ drawEmcoLogo(cover);
                 sectionNames.push(name);
             }
         });
+const shouldCreateTableOfContents = sectionNames.length >= 3;
+const tableOfContentsRowsPerPage = 22;
 
+const tableOfContentsPages = shouldCreateTableOfContents
+    ? Array.from(
+        {
+            length: Math.ceil(
+                sectionNames.length / tableOfContentsRowsPerPage
+            )
+        },
+        () => book.addPage(pageSize)
+    )
+    : [];
+
+const sectionIndexEntries = [];
         let addedPdfCount = 0;
         const selectedLanguage =
     document.getElementById("specSheetLanguage")?.value || "both";
@@ -804,6 +818,14 @@ drawEmcoLogo(cover);
             // Section divider page
             const divider = book.addPage(pageSize);
 
+            if (shouldCreateTableOfContents) {
+    sectionIndexEntries.push({
+        title: sectionName,
+        pageNumber: book.getPageCount(),
+        destinationPage: divider
+    });
+}
+            
 const spacedSectionName = sectionName
     .toUpperCase()
     .replace(/([A-Z])/g, "$1 ")
@@ -889,6 +911,104 @@ addedPdfCount += 1;
     }
 }
 
+        if (shouldCreateTableOfContents) {
+    const annotationsByPage = tableOfContentsPages.map(() => []);
+
+    tableOfContentsPages.forEach(page => {
+        page.drawText("TABLE OF CONTENTS", {
+            x: 60,
+            y: 770,
+            size: 24,
+            font: boldFont,
+            color: black
+        });
+
+        page.drawRectangle({
+            x: 60,
+            y: 748,
+            width: pageWidth - 120,
+            height: 1,
+            color: rgb(0.82, 0.82, 0.82)
+        });
+    });
+
+    sectionIndexEntries.forEach((entry, entryIndex) => {
+        const tocPageIndex = Math.floor(
+            entryIndex / tableOfContentsRowsPerPage
+        );
+        const rowIndex = entryIndex % tableOfContentsRowsPerPage;
+        const tocPage = tableOfContentsPages[tocPageIndex];
+        const rowY = 710 - rowIndex * 26;
+
+        const title = entry.title.toUpperCase();
+        let titleSize = 14;
+
+        while (
+            boldFont.widthOfTextAtSize(title, titleSize) > pageWidth - 170 &&
+            titleSize > 10
+        ) {
+            titleSize -= 1;
+        }
+
+        tocPage.drawText(title, {
+            x: 60,
+            y: rowY,
+            size: titleSize,
+            font: boldFont,
+            color: black
+        });
+
+        const pageNumberText = String(entry.pageNumber);
+        const pageNumberWidth =
+            boldFont.widthOfTextAtSize(pageNumberText, 14);
+
+        tocPage.drawText(pageNumberText, {
+            x: pageWidth - 60 - pageNumberWidth,
+            y: rowY,
+            size: 14,
+            font: boldFont,
+            color: black
+        });
+
+        tocPage.drawRectangle({
+            x: 60,
+            y: rowY - 8,
+            width: pageWidth - 120,
+            height: 0.6,
+            color: rgb(0.86, 0.86, 0.86)
+        });
+
+        const linkReference = book.context.register(
+            book.context.obj({
+                Type: "Annot",
+                Subtype: "Link",
+                Rect: [
+                    54,
+                    rowY - 7,
+                    pageWidth - 54,
+                    rowY + 20
+                ],
+                Border: [0, 0, 0],
+                Dest: [
+                    entry.destinationPage.ref,
+                    PDFName.of("Fit")
+                ]
+            })
+        );
+
+        annotationsByPage[tocPageIndex].push(linkReference);
+    });
+
+    annotationsByPage.forEach((annotations, pageIndex) => {
+        if (annotations.length) {
+            tableOfContentsPages[pageIndex].node.set(
+                PDFName.of("Annots"),
+                book.context.obj(annotations)
+            );
+        }
+    });
+}
+        
         const pdfBytes = await book.save();
 let finalPdfBytes = pdfBytes;
 let fileSuffix = "";
