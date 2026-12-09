@@ -841,6 +841,8 @@ drawLogo(cover);
 drawEmcoLogo(cover);
 
         // Keep sections in the same order as the quote.
+        const unsectionedProductSection =
+    detectedSections.length > 0 ? "Other Products" : "Items";
         const sectionNames = [];
 
         (detectedSections || []).forEach(section => {
@@ -855,7 +857,7 @@ drawEmcoLogo(cover);
         });
 
         productsWithFiles.forEach(product => {
-            const name = product.section || "Other Products";
+            const name = product.section || unsectionedProductSection;
 
             if (!sectionNames.includes(name)) {
                 sectionNames.push(name);
@@ -918,7 +920,7 @@ function drawBackToContentsButton(page, x, y) {
         for (const sectionName of sectionNames) {
             const sectionProducts = productsWithFiles.filter(
                 product =>
-                    (product.section || "Other Products") === sectionName
+                    (product.section || unsectionedProductSection) === sectionName
             );
 
             if (!sectionProducts.length) continue;
