@@ -285,26 +285,26 @@ async function restoreTableOfContentsLinks(
 
     const compressedContentsPage = compressedPages[contentsPageIndex];
 
-backToContentsPageIndices.forEach(pageIndex => {
+backToContentsPageLinks.forEach(({ pageIndex, rect }) => {
     const page = compressedPages[pageIndex];
 
     if (!page || !compressedContentsPage) return;
-
-    const { width, height } = page.getSize();
-    const buttonWidth = 135;
-    const buttonHeight = 20;
-    const x = width - buttonWidth - 12;
-    const y = height - buttonHeight - 16;
 
     const linkReference = compressedBook.context.register(
         compressedBook.context.obj({
             Type: PDFName.of("Annot"),
             Subtype: PDFName.of("Link"),
-            Rect: [x, y, x + buttonWidth, y + buttonHeight],
+            Rect: rect,
             Border: [0, 0, 0],
             Dest: [compressedContentsPage.ref, PDFName.of("Fit")]
         })
     );
+
+    page.node.set(
+        PDFName.of("Annots"),
+        compressedBook.context.obj([linkReference])
+    );
+});
 
     page.node.set(
         PDFName.of("Annots"),
@@ -885,35 +885,39 @@ const sectionIndexEntries = [];
         const selectedLanguage =
     document.getElementById("specSheetLanguage")?.value || "both";
 
-        const backToContentsPages = [];
+       const backToContentsLinks = [];
 const backButtonGold = rgb(0.69, 0.54, 0.28);
 
-function drawBackToContentsButton(page) {
-    const { width, height } = page.getSize();
-    const buttonWidth = 135;
-    const buttonHeight = 20;
-    const x = width - buttonWidth - 12;
-    const y = height - buttonHeight - 16;
+function drawBackToContentsButton(page, x, y) {
+    const label = "Back to Contents";
+    const fontSize = 11;
+    const textWidth = regularFont.widthOfTextAtSize(label, fontSize);
 
-    page.drawRectangle({
+    page.drawText(label, {
         x,
         y,
-        width: buttonWidth,
-        height: buttonHeight,
-        color: rgb(1, 1, 1),
-        borderColor: backButtonGold,
-        borderWidth: 0.8
-    });
-
-    page.drawText("Back to contents", {
-        x: x + 9,
-        y: y + 6,
-        size: 9,
+        size: fontSize,
         font: regularFont,
         color: backButtonGold
     });
 
-    backToContentsPages.push(page);
+    page.drawRectangle({
+        x,
+        y: y - 2,
+        width: textWidth,
+        height: 0.8,
+        color: backButtonGold
+    });
+
+    backToContentsLinks.push({
+        page,
+        rect: [
+            x - 4,
+            y - 5,
+            x + textWidth + 4,
+            y + fontSize + 4
+        ]
+    });
 }
         
         for (const sectionName of sectionNames) {
@@ -966,6 +970,27 @@ drawCenteredText(
     black
 );
 
+if (shouldCreateTableOfContents) {
+    const labelWidth = regularFont.widthOfTextAtSize(
+        "Back to Contents",
+        11
+    );
+
+    drawBackToContentsButton(
+        divider,
+        (pageWidth - labelWidth) / 2,
+        442 - titleSize - 24
+    );
+}
+
+divider.drawRectangle({
+    x: pageWidth - 180,
+    y: 340,
+    width: 180,
+    height: 3,
+    color: black
+});
+            
 divider.drawRectangle({
     x: pageWidth - 180,
     y: 340,
@@ -977,7 +1002,6 @@ divider.drawRectangle({
 drawLogo(divider);
 drawEmcoLogo(divider);
             if (shouldCreateTableOfContents) {
-    drawBackToContentsButton(divider);
 }
 
             // Append the PDFs assigned to this section.
@@ -1021,7 +1045,17 @@ copiedPages.forEach(page => {
     book.addPage(page);
 
     if (shouldCreateTableOfContents) {
-        drawBackToContentsButton(page);
+        const { width, height } = page.getSize();
+        const labelWidth = regularFont.widthOfTextAtSize(
+            "Back to Contents",
+            11
+        );
+
+        drawBackToContentsButton(
+            page,
+            width - labelWidth - 20,
+            height - 28
+        );
     }
 });
                     
@@ -1145,24 +1179,32 @@ tocPage.drawRectangle({
             );
         }
     });
-            const contentsPage = tableOfContentsPages[0];
+         const contentsPage = tableOfContentsPages[0];
 
-backToContentsPages.forEach(page => {
-    const { width, height } = page.getSize();
-    const buttonWidth = 135;
-    const buttonHeight = 20;
-    const x = width - buttonWidth - 12;
-    const y = height - buttonHeight - 16;
-
+backToContentsLinks.forEach(({ page, rect }) => {
     const linkReference = book.context.register(
         book.context.obj({
             Type: PDFLib.PDFName.of("Annot"),
             Subtype: PDFLib.PDFName.of("Link"),
-            Rect: [x, y, x + buttonWidth, y + buttonHeight],
+            Rect: rect,
             Border: [0, 0, 0],
             Dest: [contentsPage.ref, PDFLib.PDFName.of("Fit")]
         })
     );
+
+    const annotations = page.node.lookup(
+        PDFLib.PDFName.of("Annots")
+    );
+
+    if (annotations) {
+        annotations.push(linkReference);
+    } else {
+        page.node.set(
+            PDFLib.PDFName.of("Annots"),
+            book.context.obj([linkReference])
+        );
+    }
+});
 
     const annotations = page.node.lookup(
         PDFLib.PDFName.of("Annots")
@@ -1185,9 +1227,10 @@ backToContentsPages.forEach(page => {
 
         const bookPages = book.getPages();
 
-const backToContentsPageIndices = backToContentsPages.map(page =>
-    bookPages.findIndex(bookPage => bookPage.ref === page.ref)
-);
+const backToContentsPageLinks = backToContentsLinks.map(({ page, rect }) => ({
+    pageIndex: bookPages.findIndex(bookPage => bookPage.ref === page.ref),
+    rect
+}));
 
 const contentsPageIndex = bookPages.findIndex(
     page => page.ref === tableOfContentsPages[0]?.ref
