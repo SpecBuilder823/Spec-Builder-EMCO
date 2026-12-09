@@ -236,6 +236,54 @@ async function createCompressedPdf(pdfBytes, onProgress) {
         await sourcePdf.destroy();
     }
 }
+
+async function restoreTableOfContentsLinks(
+    pdfBytes,
+    tocPageIndices,
+    sectionIndexEntries,
+    rowsPerPage,
+    pageWidth
+) {
+    const compressedBook = await PDFLib.PDFDocument.load(pdfBytes);
+    const PDFName = PDFLib.PDFName;
+    const compressedPages = compressedBook.getPages();
+    const annotationsByPage = tocPageIndices.map(() => []);
+
+    sectionIndexEntries.forEach((entry, entryIndex) => {
+        const tocPageIndex = Math.floor(entryIndex / rowsPerPage);
+        const rowIndex = entryIndex % rowsPerPage;
+        const rowY = 710 - rowIndex * 26;
+
+        const tocPage = compressedPages[tocPageIndices[tocPageIndex]];
+        const destinationPage = compressedPages[entry.pageNumber - 1];
+
+        if (!tocPage || !destinationPage) return;
+
+        const linkReference = compressedBook.context.register(
+            compressedBook.context.obj({
+                Type: PDFName.of("Annot"),
+                Subtype: PDFName.of("Link"),
+                Rect: [54, rowY - 7, pageWidth - 54, rowY + 20],
+                Border: [0, 0, 0],
+                Dest: [destinationPage.ref, PDFName.of("Fit")]
+            })
+        );
+
+        annotationsByPage[tocPageIndex].push(linkReference);
+    });
+
+    annotationsByPage.forEach((annotations, index) => {
+        if (annotations.length) {
+            compressedPages[tocPageIndices[index]].node.set(
+                PDFName.of("Annots"),
+                compressedBook.context.obj(annotations)
+            );
+        }
+    });
+
+    return await compressedBook.save();
+}
+
 async function classifySpecPdfPages(file) {
     const pdfData = new Uint8Array(await file.arrayBuffer());
     const pdfDocument = await pdfjsLib.getDocument({ data: pdfData }).promise;
@@ -914,23 +962,31 @@ addedPdfCount += 1;
         if (shouldCreateTableOfContents) {
     const annotationsByPage = tableOfContentsPages.map(() => []);
 
-    tableOfContentsPages.forEach(page => {
-        page.drawText("TABLE OF CONTENTS", {
-            x: 60,
-            y: 770,
-            size: 24,
-            font: boldFont,
-            color: black
-        });
-
-        page.drawRectangle({
-            x: 60,
-            y: 748,
-            width: pageWidth - 120,
-            height: 1,
-            color: rgb(0.82, 0.82, 0.82)
-        });
+   tableOfContentsPages.forEach(page => {
+    page.drawText("TABLE OF CONTENTS", {
+        x: 60,
+        y: 770,
+        size: 24,
+        font: boldFont,
+        color: black
     });
+
+    page.drawRectangle({
+        x: 60,
+        y: 748,
+        width: pageWidth - 120,
+        height: 1,
+        color: rgb(0.82, 0.82, 0.82)
+    });
+
+    page.drawText("Click a section name to jump to it.", {
+        x: 60,
+        y: 728,
+        size: 11,
+        font: regularFont,
+        color: black
+    });
+});
 
     sectionIndexEntries.forEach((entry, entryIndex) => {
         const tocPageIndex = Math.floor(
@@ -950,13 +1006,24 @@ addedPdfCount += 1;
             titleSize -= 1;
         }
 
-        tocPage.drawText(title, {
-            x: 60,
-            y: rowY,
-            size: titleSize,
-            font: boldFont,
-            color: black
-        });
+        const titleWidth = boldFont.widthOfTextAtSize(title, titleSize);
+const tocGold = rgb(0.69, 0.54, 0.28);
+
+tocPage.drawText(title, {
+    x: 60,
+    y: rowY,
+    size: titleSize,
+    font: boldFont,
+    color: tocGold
+});
+
+tocPage.drawRectangle({
+    x: 60,
+    y: rowY - 3,
+    width: titleWidth,
+    height: 1,
+    color: tocGold
+});
 
         const pageNumberText = String(entry.pageNumber);
         const pageNumberWidth =
@@ -1008,6 +1075,9 @@ addedPdfCount += 1;
         }
     });
 }
+        const tableOfContentsPageIndices = tableOfContentsPages.map(page =>
+    book.getPages().findIndex(existingPage => existingPage.ref === page.ref)
+);
         
         const pdfBytes = await book.save();
 let finalPdfBytes = pdfBytes;
@@ -1036,8 +1106,18 @@ if (chooseCompressed) {
             }
         );
 
-        if (compressedBytes.length < pdfBytes.length) {
-            finalPdfBytes = compressedBytes;
+        const compressedBytesWithLinks = shouldCreateTableOfContents
+    ? await restoreTableOfContentsLinks(
+        compressedBytes,
+        tableOfContentsPageIndices,
+        sectionIndexEntries,
+        tableOfContentsRowsPerPage,
+        pageWidth
+    )
+    : compressedBytes;
+
+if (compressedBytesWithLinks.length < pdfBytes.length) {
+            finalPdfBytes = compressedBytesWithLinks;
             fileSuffix = "-Compressed";
             compressedSuccessfully = true;
         } else {
