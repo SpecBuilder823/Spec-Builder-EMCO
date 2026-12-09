@@ -53,7 +53,12 @@ function extractProjectNameFromFileName(fileName) {
     return match ? match[1].trim() : "";
 }
 
-function getEmcoCellBelowHeader(rows, headerPattern, nextColumnPattern) {
+function getEmcoCellBelowHeader(
+    rows,
+    headerPattern,
+    nextColumnPattern,
+    combineConsecutiveLines = false
+) {
     const firstPageRows = rows.filter(
         row => row.page === 1 && row.text
     );
@@ -88,6 +93,46 @@ function getEmcoCellBelowHeader(rows, headerPattern, nextColumnPattern) {
 
         if (!nextColumn) continue;
 
+        const columnStart = header.part.x - 2;
+        const columnEnd = nextColumn.part.x - 2;
+
+        if (combineConsecutiveLines) {
+            const rowsWithCellText = firstPageRows
+                .filter(row => row.y < headerRow.y)
+                .sort((a, b) => b.y - a.y)
+                .map(row => ({
+                    row,
+                    parts: (row.parts || [])
+                        .filter(part =>
+                            part.x >= columnStart &&
+                            part.x < columnEnd
+                        )
+                        .sort((a, b) => a.x - b.x)
+                }))
+                .filter(item => item.parts.length > 0);
+
+            if (!rowsWithCellText.length) return "";
+
+            const selectedRows = [rowsWithCellText[0]];
+
+            for (let i = 1; i < rowsWithCellText.length; i++) {
+                const previousRow = selectedRows[selectedRows.length - 1];
+                const currentRow = rowsWithCellText[i];
+                const verticalGap = previousRow.row.y - currentRow.row.y;
+
+                if (verticalGap > 18) break;
+
+                selectedRows.push(currentRow);
+            }
+
+            const combinedValue = selectedRows
+                .flatMap(item => item.parts.map(part => part.text))
+                .join(" ");
+
+            return normalizeQuoteText(combinedValue)
+                .replace(/-\s+/g, "-");
+        }
+
         const valueRow = firstPageRows
             .filter(row => row.y < headerRow.y)
             .sort((a, b) => b.y - a.y)[0];
@@ -96,8 +141,8 @@ function getEmcoCellBelowHeader(rows, headerPattern, nextColumnPattern) {
 
         const value = (valueRow.parts || [])
             .filter(part =>
-                part.x >= header.part.x - 2 &&
-                part.x < nextColumn.part.x - 2
+                part.x >= columnStart &&
+                part.x < columnEnd
             )
             .map(part => part.text)
             .join(" ");
@@ -148,6 +193,7 @@ const placedBy = getEmcoCellBelowHeader(
     rows,
     /\bPlaced by\b/i,
     /\bOur reference\b/i
+   true
 );
 
 const invoiceHeaderRow = firstPageRows.find(row =>
@@ -204,6 +250,7 @@ const yourRef1 = getEmcoCellBelowHeader(
     rows,
     /\bYour ref\s*1\b/i,
     /\bOur reference\b/i
+    true
 );
 
 const isEmcoOrderConfirmation =
