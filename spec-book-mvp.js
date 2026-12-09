@@ -242,7 +242,9 @@ async function restoreTableOfContentsLinks(
     tocPageIndices,
     sectionIndexEntries,
     rowsPerPage,
-    pageWidth
+    pageWidth,
+    backToContentsPageIndices,
+    contentsPageIndex
 ) {
     const compressedBook = await PDFLib.PDFDocument.load(pdfBytes);
     const PDFName = PDFLib.PDFName;
@@ -281,6 +283,34 @@ async function restoreTableOfContentsLinks(
         }
     });
 
+    const compressedContentsPage = compressedPages[contentsPageIndex];
+
+backToContentsPageIndices.forEach(pageIndex => {
+    const page = compressedPages[pageIndex];
+
+    if (!page || !compressedContentsPage) return;
+
+    const { width, height } = page.getSize();
+    const buttonWidth = 135;
+    const buttonHeight = 20;
+    const x = width - buttonWidth - 12;
+    const y = height - buttonHeight - 16;
+
+    const linkReference = compressedBook.context.register(
+        compressedBook.context.obj({
+            Type: PDFName.of("Annot"),
+            Subtype: PDFName.of("Link"),
+            Rect: [x, y, x + buttonWidth, y + buttonHeight],
+            Border: [0, 0, 0],
+            Dest: [compressedContentsPage.ref, PDFName.of("Fit")]
+        })
+    );
+
+    page.node.set(
+        PDFName.of("Annots"),
+        compressedBook.context.obj([linkReference])
+    );
+});
     return await compressedBook.save();
 }
 
@@ -855,6 +885,37 @@ const sectionIndexEntries = [];
         const selectedLanguage =
     document.getElementById("specSheetLanguage")?.value || "both";
 
+        const backToContentsPages = [];
+const backButtonGold = rgb(0.69, 0.54, 0.28);
+
+function drawBackToContentsButton(page) {
+    const { width, height } = page.getSize();
+    const buttonWidth = 135;
+    const buttonHeight = 20;
+    const x = width - buttonWidth - 12;
+    const y = height - buttonHeight - 16;
+
+    page.drawRectangle({
+        x,
+        y,
+        width: buttonWidth,
+        height: buttonHeight,
+        color: rgb(1, 1, 1),
+        borderColor: backButtonGold,
+        borderWidth: 0.8
+    });
+
+    page.drawText("Back to contents", {
+        x: x + 9,
+        y: y + 6,
+        size: 9,
+        font: regularFont,
+        color: backButtonGold
+    });
+
+    backToContentsPages.push(page);
+}
+        
         for (const sectionName of sectionNames) {
             const sectionProducts = productsWithFiles.filter(
                 product =>
@@ -915,6 +976,9 @@ divider.drawRectangle({
 
 drawLogo(divider);
 drawEmcoLogo(divider);
+            if (shouldCreateTableOfContents) {
+    drawBackToContentsButton(divider);
+}
 
             // Append the PDFs assigned to this section.
             for (const product of sectionProducts) {
@@ -953,7 +1017,14 @@ if (detectedLanguages.length > 1) {
 }
 
 const copiedPages = await book.copyPages(source, pageIndices);
-copiedPages.forEach(page => book.addPage(page));
+copiedPages.forEach(page => {
+    book.addPage(page);
+
+    if (shouldCreateTableOfContents) {
+        drawBackToContentsButton(page);
+    }
+});
+                    
 addedPdfCount += 1;
         }
     }
@@ -1074,9 +1145,52 @@ tocPage.drawRectangle({
             );
         }
     });
+            const contentsPage = tableOfContentsPages[0];
+
+backToContentsPages.forEach(page => {
+    const { width, height } = page.getSize();
+    const buttonWidth = 135;
+    const buttonHeight = 20;
+    const x = width - buttonWidth - 12;
+    const y = height - buttonHeight - 16;
+
+    const linkReference = book.context.register(
+        book.context.obj({
+            Type: PDFLib.PDFName.of("Annot"),
+            Subtype: PDFLib.PDFName.of("Link"),
+            Rect: [x, y, x + buttonWidth, y + buttonHeight],
+            Border: [0, 0, 0],
+            Dest: [contentsPage.ref, PDFLib.PDFName.of("Fit")]
+        })
+    );
+
+    const annotations = page.node.lookup(
+        PDFLib.PDFName.of("Annots")
+    );
+
+    if (annotations) {
+        annotations.push(linkReference);
+    } else {
+        page.node.set(
+            PDFLib.PDFName.of("Annots"),
+            book.context.obj([linkReference])
+        );
+    }
+});
+            
 }
         const tableOfContentsPageIndices = tableOfContentsPages.map(page =>
     book.getPages().findIndex(existingPage => existingPage.ref === page.ref)
+);
+
+        const bookPages = book.getPages();
+
+const backToContentsPageIndices = backToContentsPages.map(page =>
+    bookPages.findIndex(bookPage => bookPage.ref === page.ref)
+);
+
+const contentsPageIndex = bookPages.findIndex(
+    page => page.ref === tableOfContentsPages[0]?.ref
 );
         
         const pdfBytes = await book.save();
@@ -1112,7 +1226,9 @@ if (chooseCompressed) {
         tableOfContentsPageIndices,
         sectionIndexEntries,
         tableOfContentsRowsPerPage,
-        pageWidth
+        pageWidth,
+        backToContentsPageIndices,
+contentsPageIndex
     )
     : compressedBytes;
 
