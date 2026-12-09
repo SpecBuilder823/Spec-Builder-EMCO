@@ -2283,54 +2283,42 @@ function showAddProduct() {
 }
 
 function addProduct() {
+    const sectionSelect = document.getElementById("manualSection");
 
-    const section =
-        document.getElementById(
-            "manualSection"
-        ).value;
+    if (!sectionSelect) return;
 
-    const brand =
-        document
-            .getElementById(
-                "manualBrand"
-            )
-            .value
-            .trim();
+    let section = sectionSelect.value.trim();
 
-    const model =
-        document
-            .getElementById(
-                "manualModel"
-            )
-            .value
-            .trim();
+    const hasSectionOptions = Array.from(sectionSelect.options).some(
+        option => option.value.trim()
+    );
 
-    if (
-        !section ||
-        !brand ||
-        !model
-    ) {
+    if (!hasSectionOptions) {
+        const itemsOption = document.createElement("option");
+        itemsOption.value = "Items";
+        itemsOption.textContent = "Items";
+        sectionSelect.appendChild(itemsOption);
+        sectionSelect.value = "Items";
+        section = "Items";
+    }
+
+    const brand = document.getElementById("manualBrand").value.trim();
+    const model = document.getElementById("manualModel").value.trim();
+
+    if (!section || !brand || !model) {
         return;
     }
 
     products.push({
-
         section,
         brand,
         model
-
     });
 
     renderProducts();
 
-    document.getElementById(
-        "manualBrand"
-    ).value = "";
-
-    document.getElementById(
-        "manualModel"
-    ).value = "";
-
+    document.getElementById("manualBrand").value = "";
+    document.getElementById("manualModel").value = "";
 }
 
 /* =====================================================
