@@ -192,8 +192,8 @@ const toMatch = allText.match(
 const placedBy = getEmcoCellBelowHeader(
     rows,
     /\bPlaced by\b/i,
-    /\bOur reference\b/i
-   true
+    /\bOur reference\b/i,
+    true
 );
 
 const invoiceHeaderRow = firstPageRows.find(row =>
@@ -249,7 +249,7 @@ const emcoOrderNumber = getEmcoCellBelowHeader(
 const yourRef1 = getEmcoCellBelowHeader(
     rows,
     /\bYour ref\s*1\b/i,
-    /\bOur reference\b/i
+    /\bOur reference\b/i,
     true
 );
 
