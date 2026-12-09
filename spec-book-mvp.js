@@ -290,27 +290,22 @@ backToContentsPageLinks.forEach(({ pageIndex, rect }) => {
 
     if (!page || !compressedContentsPage) return;
 
-    const linkReference = compressedBook.context.register(
-        compressedBook.context.obj({
-            Type: PDFName.of("Annot"),
-            Subtype: PDFName.of("Link"),
-            Rect: rect,
-            Border: [0, 0, 0],
-            Dest: [compressedContentsPage.ref, PDFName.of("Fit")]
-        })
-    );
+            const linkReference = compressedBook.context.register(
+            compressedBook.context.obj({
+                Type: PDFName.of("Annot"),
+                Subtype: PDFName.of("Link"),
+                Rect: rect,
+                Border: [0, 0, 0],
+                Dest: [compressedContentsPage.ref, PDFName.of("Fit")]
+            })
+        );
 
-    page.node.set(
-        PDFName.of("Annots"),
-        compressedBook.context.obj([linkReference])
-    );
-});
+        page.node.set(
+            PDFName.of("Annots"),
+            compressedBook.context.obj([linkReference])
+        );
+    });
 
-    page.node.set(
-        PDFName.of("Annots"),
-        compressedBook.context.obj([linkReference])
-    );
-});
     return await compressedBook.save();
 }
 
