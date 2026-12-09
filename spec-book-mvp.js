@@ -1200,22 +1200,8 @@ backToContentsLinks.forEach(({ page, rect }) => {
         );
     }
 });
-
-    const annotations = page.node.lookup(
-        PDFLib.PDFName.of("Annots")
-    );
-
-    if (annotations) {
-        annotations.push(linkReference);
-    } else {
-        page.node.set(
-            PDFLib.PDFName.of("Annots"),
-            book.context.obj([linkReference])
-        );
-    }
-});
-            
 }
+        
         const tableOfContentsPageIndices = tableOfContentsPages.map(page =>
     book.getPages().findIndex(existingPage => existingPage.ref === page.ref)
 );
