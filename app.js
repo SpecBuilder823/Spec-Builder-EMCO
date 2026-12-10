@@ -1452,10 +1452,11 @@ function findQuoteModel(value) {
     const text = normalizeQuoteText(value)
         .toUpperCase()
         .replace(/\s*-\s*/g, "-")
-        .replace(/\s*\/\s*/g, "/");
+        .replace(/\s*\/\s*/g, "/")
+        .replace(/\s*#\s*/g, "#");
 
     const tokens =
-        text.match(/\b[A-Z0-9]+(?:[-/][A-Z0-9]+)*\b/g) || [];
+        text.match(/\b[A-Z0-9]+(?:(?:[-/]|#)[A-Z0-9]+)*\b/g) || [];
 
     const validTokens = tokens.filter(token =>
         token.length >= 4 &&
@@ -1464,6 +1465,7 @@ function findQuoteModel(value) {
     );
 
     return (
+        validTokens.find(token => token.includes("#")) ||
         validTokens.find(token => token.includes("-") && /[A-Z]/.test(token)) ||
         validTokens.find(token => token.includes("-")) ||
         validTokens[0] ||
@@ -1691,7 +1693,10 @@ const description = sku
 
         const brandMatch = findQuoteBrand(description);
 
-        const model =
+        const modelFromDescription = findQuoteModel(description);
+
+const model =
+    (modelFromDescription.includes("#") ? modelFromDescription : "") ||
     findModelInQuoteModelColumn(cells.model) ||
     findModelInDescription(description, brandMatch);
 
