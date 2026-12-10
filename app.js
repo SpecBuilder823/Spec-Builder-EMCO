@@ -822,10 +822,17 @@ function isProductRow(row) {
     const hasDescription =
         /[A-Za-z]{2,}/.test(text);
 
-    const hasQuantityAndPrice =
+    const hasStandardQuantityAndPrice =
         /\s\d{1,3}\s+\$?\s?\d[\d,]*\.\d{2}/.test(text);
 
-    return hasDescription && hasQuantityAndPrice;
+    const hasContractorQuantityAndPrice =
+        /\s\d{1,3}\s+\d{1,3}@\$?\s?\d[\d,]*\.\d{2}/.test(text);
+
+    return hasDescription &&
+        (
+            hasStandardQuantityAndPrice ||
+            hasContractorQuantityAndPrice
+        );
 }
 
 function isGenericSectionCandidate(text) {
