@@ -884,7 +884,7 @@ function isGenericSectionCandidate(text) {
         /^[A-Z0-9&+()'"., \/-]+$/.test(value);
 }
 
-function isProductContinuation(row, previousRow) {
+function isProductContinuation(row, previousRow, layout = null) {
     if (
         !previousRow ||
         row.page !== previousRow.page ||
@@ -895,34 +895,49 @@ function isProductContinuation(row, previousRow) {
 
     const currentStartX = row.parts?.[0]?.x;
 
-    const previousDescriptionPart = previousRow.parts?.find(part =>
-        /[A-Za-z]/.test(part.text) &&
-        !/^\d{4,}$/.test(part.text.trim())
-    );
+    const previousParts = (previousRow.parts || [])
+        .slice()
+        .sort((a, b) => a.x - b.x);
+
+    const previousDescriptionPart = layout
+        ? previousParts.find(part =>
+            part.x >= layout.descriptionX - 2 &&
+            part.x < layout.quantityX - 2 &&
+            /[A-Za-z]/.test(part.text)
+        )
+        : previousParts.slice(1).find(part =>
+            /[A-Za-z]/.test(part.text) &&
+            !/^\d{4,}$/.test(part.text.trim())
+        );
 
     if (currentStartX === undefined || !previousDescriptionPart) {
         return false;
     }
 
-    return Math.abs(currentStartX - previousDescriptionPart.x) <= 10;
+    return Math.abs(currentStartX - previousDescriptionPart.x) <= 25;
 }
-
 function extractSections(rows) {
     detectedSections = [];
+
+    const quoteLayout = findQuoteColumnLayout(rows);
 
     rows.forEach((row, index) => {
         const text = row.text.trim();
         const previousRow = rows[index - 1];
         const nextRow = rows[index + 1];
 
-        const alreadyDetected = isSectionRow(text);
+        const isContinuation =
+            isProductContinuation(row, previousRow, quoteLayout);
+
+        const alreadyDetected =
+            isSectionRow(text) && !isContinuation;
 
         const detectedByLayout =
+            !isContinuation &&
             nextRow &&
             row.page === nextRow.page &&
             isGenericSectionCandidate(text) &&
-            isProductRow(nextRow) &&
-            !isProductContinuation(row, previousRow);
+            isProductRow(nextRow);
 
         if (alreadyDetected || detectedByLayout) {
             const alreadyAdded = detectedSections.some(
@@ -935,6 +950,7 @@ function extractSections(rows) {
         }
     });
 }
+
 /* =====================================================
    RENDER SECTIONS
 ===================================================== */
@@ -1455,6 +1471,23 @@ function findQuoteModel(value) {
     );
 }
 
+function findModelInQuoteModelColumn(value) {
+    const text = normalizeQuoteText(value)
+        .toUpperCase()
+        .replace(/\s*-\s*/g, "-")
+        .replace(/\s*\/\s*/g, "/");
+
+    const hyphenatedModel = text.match(
+        /\b[A-Z0-9]+(?:[-/][A-Z0-9]+)+\b/
+    )?.[0];
+
+    if (hyphenatedModel && /\d/.test(hyphenatedModel)) {
+        return hyphenatedModel;
+    }
+
+    return findQuoteModel(value);
+}
+
 function findModelInDescription(description, brandMatch) {
     let text = normalizeQuoteText(description)
         .toUpperCase()
@@ -1659,8 +1692,8 @@ const description = sku
         const brandMatch = findQuoteBrand(description);
 
         const model =
-            findQuoteModel(cells.model) ||
-            findModelInDescription(description, brandMatch);
+    findModelInQuoteModelColumn(cells.model) ||
+    findModelInDescription(description, brandMatch);
 
         const brand = brandMatch
             ? brandMatch.name
