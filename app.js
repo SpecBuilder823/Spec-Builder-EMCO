@@ -1187,26 +1187,12 @@ function matchBulkSpecSheets() {
     } else {
         ambiguous.push(file.name);
     }
-} else {
-    unmatched.push(file.name);
-}
-       
-            const product = matches[0];
-
-            if (!Array.isArray(product.specFiles)) {
-                product.specFiles = [];
-            }
-
-            product.specFiles.push(file);
-            matchedCount++;
-        } else if (matches.length > 1) {
-            ambiguous.push(file.name);
-        } else {
-            unmatched.push(file.name);
-        }
+    } else {
+        unmatched.push(file.name);
     }
+}
 
-    renderProducts();
+renderProducts();
 
     const messages = [
         `${matchedCount} PDF(s) matched automatically.`,
