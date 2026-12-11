@@ -1077,6 +1077,20 @@ function getSpecMatchAliases(value) {
     )];
 }
 
+function getBulkMatchIdentity(product) {
+    const brand = normalizeSpecMatchValue(product.brand);
+    const model = normalizeSpecMatchValue(
+        product.modelNumber || product.model
+    );
+
+    if (model && model !== "MODELNOTIDENTIFIED") {
+        return `MODEL:${brand}:${model}`;
+    }
+
+    const sku = normalizeSpecMatchValue(product.sku);
+    return sku ? `SKU:${sku}` : "";
+}
+
 function getKohlerModelFamily(value) {
     const normalized = normalizeSpecMatchValue(value);
     const match = normalized.match(/^K\d{3,}/);
@@ -1142,7 +1156,41 @@ function matchBulkSpecSheets() {
             }
         }
 
-        if (matches.length === 1) {
+        if (matches.length > 0) {
+    const identities = new Set(
+        matches.map(getBulkMatchIdentity)
+    );
+
+    const sameProductRepeated =
+        matches.length === 1 ||
+        (
+            identities.size === 1 &&
+            !identities.has("")
+        );
+
+    if (sameProductRepeated) {
+        matches.forEach(product => {
+            if (!Array.isArray(product.specFiles)) {
+                product.specFiles = [];
+            }
+
+            const alreadyAttached = product.specFiles.some(
+                existingFile => existingFile.name === file.name
+            );
+
+            if (!alreadyAttached) {
+                product.specFiles.push(file);
+            }
+        });
+
+        matchedCount++;
+    } else {
+        ambiguous.push(file.name);
+    }
+} else {
+    unmatched.push(file.name);
+}
+       
             const product = matches[0];
 
             if (!Array.isArray(product.specFiles)) {
